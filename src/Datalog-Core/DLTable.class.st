@@ -10,8 +10,8 @@ Tuples are the same when their values are, as `=` and `hash` say. An object that
 	table := DLTable arity: 2.
 	table add: #( 1 2 ).
 	table add: #( 1 2 ).
-	table count &quot;1&quot;.
-	table includes: #( 1 2 ) &quot;true&quot;
+	table count ""1"".
+	table includes: #( 1 2 ) ""true""
 
 #marks holds the position reached by the end of each round. It tells which tuples a tuple can have been made from, and a proof needs it.
 "

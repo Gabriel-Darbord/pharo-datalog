@@ -117,6 +117,12 @@ DLComputedRelation >> needs [
 				  separatedBy: [ stream nextPutAll: ', or from ' ] ]
 ]
 
+{ #category : 'explaining' }
+DLComputedRelation >> originOfFacts [
+
+	^ 'from a block'
+]
+
 { #category : 'private' }
 DLComputedRelation >> refresh [
 

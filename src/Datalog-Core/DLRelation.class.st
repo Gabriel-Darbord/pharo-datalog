@@ -325,6 +325,12 @@ DLRelation >> needsTypes [
 	^ true
 ]
 
+{ #category : 'explaining' }
+DLRelation >> originOfFacts [
+
+	^ 'given'
+]
+
 { #category : 'accessing' }
 DLRelation >> place [
 
@@ -540,4 +546,14 @@ DLRelation >> tupleFrom: aFact [
 					 stored: (tuple at: each)
 					 ifNot: [ self refuse: aFact because: (tuple at: each) printString , ' is no value for ' , (columns at: each) printString ]) ].
 	^ tuple
+]
+
+{ #category : 'explaining' }
+DLRelation >> why: aFact [
+	"Answer a proof of the fact, which must be one of my answers."
+
+	| tuple |
+	tuple := self tupleFrom: aFact.
+	(self includes: tuple) ifFalse: [ DLError signal: 'This is no answer: ' , (self @ tuple) printString ].
+	^ (DLProver for: program) proofOf: tuple in: self
 ]

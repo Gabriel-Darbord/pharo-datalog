@@ -123,6 +123,12 @@ DLObjectsRelation >> objects [
 				             ifFalse: [ found asSet ] ]
 ]
 
+{ #category : 'explaining' }
+DLObjectsRelation >> originOfFacts [
+
+	^ 'from an object'
+]
+
 { #category : 'private' }
 DLObjectsRelation >> refresh [
 

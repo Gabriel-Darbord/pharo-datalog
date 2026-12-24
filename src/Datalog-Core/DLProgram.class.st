@@ -491,6 +491,13 @@ DLProgram >> update [
 	relations do: [ :each | each compact ]
 ]
 
+{ #category : 'questions' }
+DLProgram >> why: aQuestion [
+	"Answer a proof of a fact: `program why: 'reaches(""start"", ""stop"")'`. The question is one atom, written as for `ask:`. When it has variables, I prove one of the facts that fit."
+
+	^ (DLQuery to: self ask: aQuestion) why
+]
+
 { #category : 'accessing' }
 DLProgram >> wordSize [
 

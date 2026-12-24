@@ -57,3 +57,10 @@ DLScope >> size [
 
 	^ registers size
 ]
+
+{ #category : 'accessing' }
+DLScope >> valuesIn: aFrame [
+	"What the frame has for each variable."
+
+	^ registers collect: [ :each | aFrame at: each ]
+]

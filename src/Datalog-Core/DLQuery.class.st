@@ -75,6 +75,13 @@ DLQuery >> arithmeticFor: aKindOrNil [
 	^ outer arithmeticFor: aKindOrNil
 ]
 
+{ #category : 'accessing' }
+DLQuery >> atom [
+	"The question, when it is about one relation."
+
+	^ rules first body
+]
+
 { #category : 'evaluation' }
 DLQuery >> clauses [
 	"The rules of a relation that only completes others are looked at together with the question."
@@ -92,6 +99,17 @@ DLQuery >> counter [
 DLQuery >> growthLimit [
 
 	^ outer growthLimit
+]
+
+{ #category : 'testing' }
+DLQuery >> is: aFact fitFor: anAtom [
+
+	| values |
+	values := Dictionary new.
+	anAtom arguments with: aFact do: [ :argument :value |
+			(argument isConstant and: [ argument value ~= value ]) ifTrue: [ ^ false ].
+			(argument isVariable and: [ (values at: argument name ifAbsentPut: [ value ]) ~= value ]) ifTrue: [ ^ false ] ].
+	^ true
 ]
 
 { #category : 'evaluation' }
@@ -127,6 +145,22 @@ DLQuery >> setOuter: aProgram body: aBody names: someNames [
 DLQuery >> types [
 
 	^ outer types
+]
+
+{ #category : 'accessing' }
+DLQuery >> why [
+	"Any fact that fits will do. The proof needs the rounds of the whole relation, so I compute all of it."
+
+	| atom relation |
+	atom := self atom.
+	atom isAtom ifFalse: [ DLError signal: 'Only a fact has a proof, not ' , atom printString ].
+	self prepare.
+	relation := outer relationNamed: atom relationName.
+	(atom arguments allSatisfy: [ :each | each isConstant ]) ifTrue: [
+		^ relation why: (atom arguments collect: [ :each | each value ]) ].
+	^ relation why: (relation asArray
+			   detect: [ :each | self is: each fitFor: atom ]
+			   ifNone: [ DLError signal: 'This has no answer: ' , atom printString ])
 ]
 
 { #category : 'accessing' }

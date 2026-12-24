@@ -213,6 +213,12 @@ DLPlanner >> plan: aClause views: someViews first: anIndexOrNil sink: aSink [
 
 { #category : 'planning' }
 DLPlanner >> planOneOf: aClause views: someViews [
+
+	^ self planOneOf: aClause views: someViews end: DLEnd new
+]
+
+{ #category : 'planning' }
+DLPlanner >> planOneOf: aClause views: someViews end: aStep [
 	"Answer the plan that says whether the clause gives a fact. The values of the fact are its inputs."
 
 	| names equalities start inputs |
@@ -231,12 +237,18 @@ DLPlanner >> planOneOf: aClause views: someViews [
 		         first: nil
 		         bound: names
 		         needed: #(  )
-		         end: DLEnd new.
+		         end: aStep.
 	^ DLPlan
 		  clause: aClause
 		  start: start
 		  size: scope size
 		  inputs: inputs
+]
+
+{ #category : 'accessing' }
+DLPlanner >> scope [
+
+	^ scope
 ]
 
 { #category : 'initialization' }

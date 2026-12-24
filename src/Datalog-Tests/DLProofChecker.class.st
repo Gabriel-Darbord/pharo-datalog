@@ -1,0 +1,147 @@
+"
+I check a proof without the engine: I use neither its plans nor its steps nor its arithmetic.
+
+	(DLProofChecker for: program) accepts: (reaches why: #( 'start' 'stop' ))
+
+A fact without a rule must be a given one. For the others I put the values that the proof has in the rule of the program. The head must then be the fact, each atom of the body must be the fact of a premise, and the rest of the body must be true. No fact may need itself.
+
+I know only what #DLRandomProgram writes: aggregates have one atom, and there are a few operators.
+"
+Class {
+	#name : 'DLProofChecker',
+	#superclass : 'Object',
+	#instVars : [
+		'program',
+		'answers',
+		'accepted',
+		'open'
+	],
+	#category : 'Datalog-Tests-Random',
+	#package : 'Datalog-Tests',
+	#tag : 'Random'
+}
+
+{ #category : 'instance creation' }
+DLProofChecker class >> for: aProgram [
+
+	^ self new setProgram: aProgram
+]
+
+{ #category : 'checking' }
+DLProofChecker >> accepts: aProof [
+
+	(accepted includes: aProof) ifTrue: [ ^ true ].
+	(open includes: aProof) ifTrue: [ ^ false ].
+	open add: aProof.
+	(aProof isGiven
+		 ifTrue: [ self isGiven: aProof ]
+		 ifFalse: [ (self followsFromPremises: aProof) and: [ aProof premises allSatisfy: [ :each | self accepts: each ] ] ]) ifFalse: [
+		^ false ].
+	open remove: aProof.
+	accepted add: aProof.
+	^ true
+]
+
+{ #category : 'evaluating' }
+DLProofChecker >> apply: aString to: someValues [
+
+	aString = 'cat' ifTrue: [ ^ someValues first , someValues second ].
+	aString = 'substr' ifTrue: [ ^ someValues first first: (someValues third min: someValues first size) ].
+	aString = '%' ifTrue: [ ^ someValues first rem: someValues second ].
+	^ someValues first
+		  perform:
+			  (#( #( '+' #+ ) #( '-' #- ) #( '*' #* ) #( 'band' #bitAnd: ) #( 'bor' #bitOr: ) #( 'bxor' #bitXor: ) ) detect: [ :each |
+				   each first = aString ]) second
+		  with: someValues second
+]
+
+{ #category : 'evaluating' }
+DLProofChecker >> compare: aValue by: anOperator with: anotherValue [
+
+	anOperator = '=' ifTrue: [ ^ aValue = anotherValue ].
+	anOperator = '!=' ifTrue: [ ^ aValue ~= anotherValue ].
+	^ aValue perform: anOperator asSymbol with: anotherValue
+]
+
+{ #category : 'checking' }
+DLProofChecker >> followsFromPremises: aProof [
+
+	^ (program rules includes: aProof rule) and: [
+			  aProof rule clauses anySatisfy: [ :clause |
+					  clause head relationName = aProof relation name and: [
+							  (self is: aProof fact fitFor: clause head arguments with: aProof values) and: [
+								  clause literals allSatisfy: [ :each | self is: each trueIn: aProof ] ] ] ] ]
+]
+
+{ #category : 'evaluating' }
+DLProofChecker >> is: aFact fitFor: someTerms with: values [
+	"A name without a value is local to an aggregate: it takes the one of the fact, and has it for the other arguments too."
+
+	| all |
+	all := values copy.
+	someTerms with: aFact do: [ :term :value |
+			term isUnnamed ifFalse: [
+					(term isVariable and: [ (all includesKey: term name) not ])
+						ifTrue: [ all at: term name put: value ]
+						ifFalse: [ (self valueOf: term with: all) = value ifFalse: [ ^ false ] ] ] ].
+	^ true
+]
+
+{ #category : 'checking' }
+DLProofChecker >> is: aLiteral trueIn: aProof [
+
+	aLiteral isAtom ifTrue: [
+			^ aProof premises anySatisfy: [ :each |
+				  each relation name = aLiteral relationName and: [ self is: each fact fitFor: aLiteral arguments with: aProof values ] ] ].
+	aLiteral isNegation ifTrue: [
+			^ (answers at: aLiteral atom relationName) noneSatisfy: [ :each |
+				  self is: each fitFor: aLiteral atom arguments with: aProof values ] ].
+	^ self
+		  compare: (self valueOf: aLiteral left with: aProof values)
+		  by: aLiteral operator
+		  with: (self valueOf: aLiteral right with: aProof values)
+]
+
+{ #category : 'checking' }
+DLProofChecker >> isGiven: aProof [
+
+	aProof relation givenDo: [ :each | each = aProof fact ifTrue: [ ^ true ] ].
+	^ false
+]
+
+{ #category : 'initialization' }
+DLProofChecker >> setProgram: aProgram [
+
+	program := aProgram.
+	answers := (program relations collect: [ :each | each name -> each asArray asSet ]) asDictionary.
+	accepted := IdentitySet new.
+	open := IdentitySet new
+]
+
+{ #category : 'evaluating' }
+DLProofChecker >> valueOf: aTerm with: values [
+
+	aTerm isConstant ifTrue: [ ^ aTerm value ].
+	aTerm isVariable ifTrue: [ ^ values at: aTerm name ].
+	aTerm isAggregate ifTrue: [ ^ self valueOfAggregate: aTerm with: values ].
+	^ self apply: aTerm functor name to: (aTerm arguments collect: [ :each | self valueOf: each with: values ])
+]
+
+{ #category : 'evaluating' }
+DLProofChecker >> valueOfAggregate: anAggregate with: values [
+	"The variable whose values are summed or compared belongs to the aggregate, whatever is outside. An aggregate without solution has no value, but for `count` and `sum`."
+
+	| atom inside facts found place |
+	atom := (DLLiteral from: anAggregate body) ways first first.
+	inside := values copy.
+	anAggregate target ifNotNil: [ :target | inside removeKey: target name ifAbsent: [ ] ].
+	facts := (answers at: atom relationName) select: [ :each | self is: each fitFor: atom arguments with: inside ].
+	anAggregate operator = #count ifTrue: [ ^ facts size ].
+	place := atom arguments findFirst: [ :each | each isVariable and: [ each name = anAggregate target name ] ].
+	found := facts collect: [ :each | each at: place ] as: Array.
+	anAggregate operator = #sum ifTrue: [ ^ found sum: [ :each | each ] ifEmpty: [ 0 ] ].
+	found ifEmpty: [ ^ nil ].
+	^ anAggregate operator = #min
+		  ifTrue: [ found min ]
+		  ifFalse: [ found max ]
+]
