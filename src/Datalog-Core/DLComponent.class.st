@@ -77,10 +77,11 @@ DLComponent >> clauses [
 	^ clauses
 ]
 
-{ #category : 'computing' }
+{ #category : 'evaluation' }
 DLComponent >> compute [
 
 	computed ifTrue: [ ^ self ].
+	relations do: [ :each | each stopWhenWaiting ].
 	self usedRelations do: [ :each | each component ifNotNil: [ :component | component compute ] ].
 	self evaluate.
 	computed := true
@@ -108,8 +109,12 @@ DLComponent >> explain: aClause on: aStream [
 DLComponent >> explainOn: aStream [
 	"Write my relations, and for each clause the steps of its plan."
 
-	self plan.
 	relations do: [ :each | each printOn: aStream ] separatedBy: [ aStream nextPutAll: ', ' ].
+	(relations anySatisfy: [ :each | each waitsForAQuestion ]) ifTrue: [
+			^ aStream
+				  nextPutAll: ': waits for a question that names a value';
+				  cr ].
+	self plan.
 	self isRecursive ifTrue: [ aStream nextPutAll: ': round after round, until nothing is new' ].
 	aStream cr.
 	basePlans do: [ :each |

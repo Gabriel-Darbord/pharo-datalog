@@ -141,14 +141,17 @@ DLChecker >> checkFiles [
 
 { #category : 'checking' }
 DLChecker >> checkGrounding [
+	"A relation waits for a question only after all the rules were looked at: one that uses itself has a value from its other rules."
 
+	| delayed |
+	delayed := OrderedCollection new.
 	self inliner clauses do: [ :each |
 			each rule isFact ifFalse: [
-					self
-						checkNamesIn: each
-						nodes: each children
-						literals: each literals
-						known: #(  ) ] ]
+					| count |
+					count := problems size.
+					self checkNamesOf: each known: #(  ).
+					self delay: each after: count in: delayed ] ].
+	delayed do: [ :each | each value ]
 ]
 
 { #category : 'checking' }
@@ -212,6 +215,16 @@ DLChecker >> checkNamesIn: aClause nodes: someNodes literals: someLiterals known
 				nodes: each children
 				literals: (self literalsOf: each)
 				known: (self namesIn: someLiterals known: someNames excluded: each) ]
+]
+
+{ #category : 'checking' }
+DLChecker >> checkNamesOf: aClause known: someNames [
+
+	self
+		checkNamesIn: aClause
+		nodes: aClause children
+		literals: aClause literals
+		known: someNames
 ]
 
 { #category : 'checking' }
@@ -301,6 +314,31 @@ DLChecker >> checkVersions: aPlan of: aClause with: anInteger [
 					report: #plan
 					text: 'The rule has no version ' , each printString , ', but only ' , anInteger printString
 					at: aClause rule ] ]
+]
+
+{ #category : 'checking' }
+DLChecker >> columnsToKnowIn: anAtom [
+	"Each column alone, then all."
+
+	| all |
+	all := (1 to: anAtom arity) select: [ :each | (anAtom arguments at: each) isVariable ].
+	^ (all collect: [ :each | { each } ]) , { all }
+]
+
+{ #category : 'checking' }
+DLChecker >> delay: aClause after: anInteger in: someBlocks [
+	"The clause misses only values of a computed relation. A question can give them, when it names some columns of the head. Then nothing is wrong before somebody asks for the whole relation."
+
+	| before found |
+	found := problems allButFirst: anInteger.
+	(found isEmpty or: [ found anySatisfy: [ :each | each kind ~= #notReady ] ]) ifTrue: [ ^ self ].
+	before := problems first: anInteger.
+	(self columnsToKnowIn: aClause head) do: [ :columns |
+			problems := before copy.
+			self checkNamesOf: aClause known: (columns flatCollect: [ :each | (aClause head arguments at: each) variableNames ]).
+			problems size = anInteger ifTrue: [
+				^ someBlocks add: [ (program relationNamed: aClause head relationName) need: columns because: found ] ] ].
+	problems := before , found
 ]
 
 { #category : 'accessing' }

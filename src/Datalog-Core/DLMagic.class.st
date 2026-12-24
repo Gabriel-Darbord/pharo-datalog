@@ -14,6 +14,12 @@ I make a relation `?reaches[1]` with the values of the first column that somebod
 I ask for the values of a column only when they are few: a constant, a value that is asked for, or what comes from them. Otherwise the program computes the relation, and keeps it for the next question.
 
 A negation or an aggregate needs all the facts for its values before it begins. So its part of a relation is one of its own, for the constants that it names. With no constant, the program computes the relation.
+
+A question can bring the constant. For `unreached(""start"", x)` and the rule
+
+	unreached(a, b) :- method(a), method(b), !reaches(a, b).
+
+I put ""start"" in the place of `a` first.
 "
 Class {
 	#name : 'DLMagic',
@@ -24,7 +30,9 @@ Class {
 		'goals',
 		'waiting',
 		'spaces',
-		'worth'
+		'worth',
+		'narrowing',
+		'bound'
 	],
 	#category : 'Datalog-Core-Planning',
 	#package : 'Datalog-Core',
@@ -35,6 +43,16 @@ Class {
 DLMagic class >> for: aQuery [
 
 	^ self new setQuery: aQuery
+]
+
+{ #category : 'rewriting' }
+DLMagic >> addGoal: aGoal [
+
+	^ goals at: aGoal name ifAbsentPut: [
+			  waiting add: aGoal.
+			  query addPartOf: aGoal relation named: aGoal name.
+			  aGoal columns ifNotEmpty: [ query addAskedOf: aGoal relation named: aGoal questionName columns: aGoal columns ].
+			  aGoal ]
 ]
 
 { #category : 'rewriting' }
@@ -55,15 +73,34 @@ DLMagic >> ask: aQuestion before: someLiterals rule: aRule [
 ]
 
 { #category : 'rewriting' }
+DLMagic >> columnsOf: anAtom in: aSet [
+
+	^ (1 to: anAtom arity) select: [ :each | self is: (anAtom arguments at: each) in: aSet ]
+]
+
+{ #category : 'rewriting' }
 DLMagic >> goalFor: aRelation columns: someColumns space: anInteger [
 
-	| goal |
-	goal := DLGoal of: aRelation columns: someColumns space: anInteger.
-	^ goals at: goal name ifAbsentPut: [
-			  waiting add: goal.
-			  query addPartOf: aRelation named: goal name.
-			  someColumns ifNotEmpty: [ query addAskedOf: aRelation named: goal questionName columns: someColumns ].
-			  goal ]
+	^ self addGoal: (DLGoal of: aRelation columns: someColumns space: anInteger)
+]
+
+{ #category : 'rewriting' }
+DLMagic >> goalFor: aRelation columns: someColumns terms: someConstants space: anIntegerOrNil [
+	"The part for these constants alone. Without a space around it, it is for a negation or an aggregate, and what it asks for is apart from the rest too."
+
+	| key number |
+	key := {
+		       anIntegerOrNil.
+		       aRelation name.
+		       someColumns.
+		       (someConstants collect: [ :each | each value ]) }.
+	number := spaces at: key ifAbsentPut: [ spaces size + 1 ].
+	^ self addGoal: (DLGoal
+			   of: aRelation
+			   columns: someColumns
+			   terms: someConstants
+			   space: number
+			   innerSpace: (anIntegerOrNil ifNil: [ spaces at: key , { #inner } ifAbsentPut: [ spaces size + 1 ] ]))
 ]
 
 { #category : 'testing' }
@@ -95,6 +132,22 @@ DLMagic >> is: aTerm in: aSet [
 ]
 
 { #category : 'testing' }
+DLMagic >> is: aClause narrowedBy: aTerm [
+
+	aTerm isVariable ifFalse: [ ^ false ].
+	aClause literals do: [ :literal |
+			literal nodesDo: [ :each |
+					each isAtom ifTrue: [
+							| relation |
+							relation := query relationNamed: each relationName.
+							(self isOpen: relation) ifTrue: [
+									each arguments withIndexDo: [ :argument :index |
+											((argument isVariable and: [ argument name = aTerm name ]) and: [
+												 literal isAtom not or: [ self isNarrowing: relation at: index ] ]) ifTrue: [ ^ true ] ] ] ] ] ].
+	^ false
+]
+
+{ #category : 'testing' }
 DLMagic >> is: anAtom sameAs: anotherAtom [
 	"A question that asks for itself says nothing."
 
@@ -119,6 +172,18 @@ DLMagic >> isNarrow: aClause [
 								 (each arguments anySatisfy: [ :argument | argument isConstant ]) or: [
 									 literal isAtom and: [ self isWorthACopy: relation ] ] ]) ifTrue: [ ^ true ] ] ] ].
 	^ false
+]
+
+{ #category : 'testing' }
+DLMagic >> isNarrowing: aRelation at: aColumn [
+	"Does a constant in the column give one to a negation or an aggregate?"
+
+	| key |
+	key := aRelation -> aColumn.
+	^ narrowing at: key ifAbsent: [
+			  narrowing at: key put: false.
+			  narrowing at: key put: (aRelation component clauses anySatisfy: [ :each |
+					   each head relationName = aRelation name and: [ self is: each narrowedBy: (each head arguments at: aColumn) ] ]) ]
 ]
 
 { #category : 'testing' }
@@ -161,12 +226,23 @@ DLMagic >> narrow: aLiteral known: aSet before: someLiterals rule: aRule space: 
 { #category : 'rewriting' }
 DLMagic >> narrowAtom: anAtom known: aSet before: someLiterals rule: aRule space: anInteger [
 
-	| relation columns goal |
+	| relation columns terms goal |
 	relation := query relationNamed: anAtom relationName.
 	(self isOpen: relation) ifFalse: [ ^ anAtom ].
-	columns := (1 to: anAtom arity) select: [ :each | self is: (anAtom arguments at: each) in: aSet ].
+	columns := self columnsOf: anAtom in: (relation waitsForAQuestion
+			            ifTrue: [ bound ]
+			            ifFalse: [ aSet ]).
 	(columns isEmpty and: [ (self isWorthACopy: relation) not ]) ifTrue: [ ^ anAtom ].
-	goal := self goalFor: relation columns: columns space: anInteger.
+	terms := columns collect: [ :each | anAtom arguments at: each ].
+	goal := ((terms allSatisfy: [ :each | each isConstant ]) and: [
+		         columns anySatisfy: [ :each | self isNarrowing: relation at: each ] ])
+		        ifTrue: [
+				        self
+					        goalFor: relation
+					        columns: columns
+					        terms: terms
+					        space: anInteger ]
+		        ifFalse: [ self goalFor: relation columns: columns space: anInteger ].
 	(goal questionFrom: anAtom arguments) ifNotNil: [ :question | self ask: question before: someLiterals rule: aRule ].
 	^ anAtom renamed: goal name
 ]
@@ -175,16 +251,16 @@ DLMagic >> narrowAtom: anAtom known: aSet before: someLiterals rule: aRule space
 DLMagic >> narrowWholeAtom: anAtom rule: aRule [
 	"The atom is denied, or in an aggregate. Its part of the relation depends only on its constants, so nothing that waits for the answer can add to it."
 
-	| relation columns goal key |
+	| relation columns goal |
 	relation := query relationNamed: anAtom relationName.
 	(self isOpen: relation) ifFalse: [ ^ anAtom ].
 	columns := (1 to: anAtom arity) select: [ :each | (anAtom arguments at: each) isConstant ].
 	columns ifEmpty: [ ^ anAtom ].
-	key := {
-		       relation name.
-		       columns.
-		       (columns collect: [ :each | (anAtom arguments at: each) value ]) }.
-	goal := self goalFor: relation columns: columns space: (spaces at: key ifAbsentPut: [ spaces size + 1 ]).
+	goal := self
+		        goalFor: relation
+		        columns: columns
+		        terms: (columns collect: [ :each | anAtom arguments at: each ])
+		        space: nil.
 	self ask: (goal questionFrom: anAtom arguments) before: #(  ) rule: aRule.
 	^ anAtom renamed: goal name
 ]
@@ -198,7 +274,7 @@ DLMagic >> open: aGoal [
 				rewrite: each
 				head: (each head renamed: aGoal name)
 				question: (aGoal questionFrom: each head arguments)
-				space: aGoal space ].
+				space: aGoal innerSpace ].
 	aGoal relation given isEmpty ifFalse: [ self openGivenOf: aGoal ]
 ]
 
@@ -234,8 +310,10 @@ DLMagic >> rewrite: aClause head: anAtom question: aQuestionOrNil space: anInteg
 	| literals known before |
 	literals := aClause literals copy.
 	known := Set new.
+	bound := Set new.
 	before := OrderedCollection new.
 	aQuestionOrNil ifNotNil: [
+			bound addAll: aQuestionOrNil variableNames.
 			known addAll: aQuestionOrNil variableNames.
 			before add: aQuestionOrNil ].
 	((DLPlanner on: query) orderOf: literals known: known) do: [ :index |
@@ -248,6 +326,7 @@ DLMagic >> rewrite: aClause head: anAtom question: aQuestionOrNil space: anInteg
 					 rule: aClause rule
 					 space: anInteger).
 			before add: (literals at: index).
+			bound addAll: literal outerVariableNames.
 			(self is: literal fewFor: known) ifTrue: [ known addAll: literal outerVariableNames ] ].
 	clauses add: (DLClause
 			 rule: aClause rule
@@ -263,5 +342,6 @@ DLMagic >> setQuery: aQuery [
 	goals := Dictionary new.
 	waiting := OrderedCollection new.
 	spaces := OrderedDictionary new.
-	worth := IdentityDictionary new
+	worth := IdentityDictionary new.
+	narrowing := Dictionary new
 ]

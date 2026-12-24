@@ -25,11 +25,14 @@ DLWay class >> of: aRelation from: someColumns by: aBlock [
 
 { #category : 'accessing' }
 DLWay >> averageSize [
-	"The number of tuples for one key, as far as I know."
+	"The number of tuples for one key, as far as I know. All the facts at once are probably many."
 
 	| sizes |
 	sizes := answers size min: 100.
-	sizes = 0 ifTrue: [ ^ 10 ].
+	sizes = 0 ifTrue: [
+			^ columns isEmpty
+				  ifTrue: [ 1000 ]
+				  ifFalse: [ 10 ] ].
 	^ ((answers values first: sizes) sum: [ :each | each size ]) / sizes
 ]
 

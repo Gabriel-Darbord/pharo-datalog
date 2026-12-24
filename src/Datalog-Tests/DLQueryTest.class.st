@@ -138,6 +138,15 @@ DLQueryTest >> testComputedRelationIsUsedAsItIs [
 ]
 
 { #category : 'tests' }
+DLQueryTest >> testConstantOfAnAggregate [
+
+	program addString: '.decl size(a: symbol, n: number) size(a, n) :- method(a), n = count : { reaches(a, _) }.'.
+	self assert: (program ask: 'size("start", n)') asArray equals: #( 2 ).
+	self assertCollection: (program ask: 'size(m, 2)') hasSameElements: #( 'start' 'x' 'y' ).
+	self assert: (program holds: 'size("stop", 0)')
+]
+
+{ #category : 'tests' }
 DLQueryTest >> testErrorsInAQuestion [
 
 	self should: [ program ask: 'reaches("start", x), nothing(x)' ] report: #( undefinedRelation ).
@@ -250,6 +259,18 @@ DLQueryTest >> testOnlyTheNeededPartIsComputed [
 
 	program ask: 'reaches("start", x)'.
 	self deny: self reaches component isComputed
+]
+
+{ #category : 'tests' }
+DLQueryTest >> testQuestionGivesTheConstantOfANegation [
+	"Only what is reached from `start` is computed, though no rule names it."
+
+	| plan |
+	program addString: '.decl far(a: symbol, b: symbol) far(a, b) :- method(a), method(b), !reaches(a, b).'.
+	self assertCollection: (program ask: 'far("start", x)') hasSameElements: #( 'start' 'x' 'y' ).
+	plan := program explain: 'far("start", x)'.
+	self assert: (plan includesSubstring: '!reaches[1]').
+	self deny: (program relationNamed: 'reaches') component isComputed
 ]
 
 { #category : 'tests' }

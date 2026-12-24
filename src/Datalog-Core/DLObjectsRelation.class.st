@@ -109,18 +109,18 @@ DLObjectsRelation >> objectColumn [
 	^ getters indexOf: #yourself
 ]
 
-{ #category : 'accessing' }
+{ #category : 'private' }
 DLObjectsRelation >> objects [
-	"Asked once, until the program is refreshed. A Set tells at once whether an object is there."
+	"Asked once, until the program is refreshed. A set tells at once whether an object is there."
 
 	^ objects ifNil: [
 			  | found |
 			  found := source isBlock
 				           ifTrue: [ source value ]
 				           ifFalse: [ source ].
-			  objects := (self objectColumn = 0 or: [ found class == Set ])
+			  objects := self objectColumn = 0
 				             ifTrue: [ found ]
-				             ifFalse: [ found asSet ] ]
+				             ifFalse: [ DLObjectSet from: found ] ]
 ]
 
 { #category : 'explaining' }

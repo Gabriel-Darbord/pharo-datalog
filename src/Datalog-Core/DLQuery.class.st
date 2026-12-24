@@ -1,7 +1,11 @@
 "
 I am a question to a program: a small program of one rule, whose head has the variables that are asked for.
 
-	(DLQuery to: program literal: (reaches @ { 'start'. DLVariable named: #x }) names: #( x )) answers
+	| program sends |
+	program := DLProgram new.
+	sends := program relation: 'sends' columns: #( from to ).
+	sends add: #( start stop ).
+	(DLQuery to: program literal: sends @ { 'start'. (DLVariable named: #x) } names: #( x )) answers
 
 I see the relations of the program, and I have some of my own. #DLMagic makes these from the rules of the program, so that only the facts that the question needs are computed. What the program has already computed, I use as it is.
 
@@ -115,6 +119,7 @@ DLQuery >> is: aFact fitFor: anAtom [
 { #category : 'evaluation' }
 DLQuery >> layersOf: someClauses [
 
+	self answer stopWhenWaiting.
 	^ super layersOf: ((DLMagic for: self) rewrite: someClauses)
 ]
 

@@ -7,6 +7,7 @@ A removed tuple leaves a hole, which every reader skips. #compact closes the hol
 
 Tuples are the same when their values are, as `=` and `hash` say. An object that changes its `hash` while it is in me is lost, as in a Set: remove it, change it, add it again.
 
+	| table |
 	table := DLTable arity: 2.
 	table add: #( 1 2 ).
 	table add: #( 1 2 ).

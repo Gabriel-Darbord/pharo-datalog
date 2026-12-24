@@ -164,10 +164,11 @@ DLProgram >> components [
 
 { #category : 'evaluation' }
 DLProgram >> compute [
-	"Compute every relation now."
+	"Compute every relation now, but for those that wait for a question."
 
 	self prepare.
-	self relations do: [ :each | (openNames includes: each name) ifFalse: [ self computeRelation: each ] ]
+	self relations do: [ :each |
+		((openNames includes: each name) or: [ each waitsForAQuestion ]) ifFalse: [ self computeRelation: each ] ]
 ]
 
 { #category : 'evaluation' }
@@ -193,7 +194,7 @@ DLProgram >> copyWithoutAnswers [
 	"Answer a program with the same types, relations, given facts and rules, and nothing computed."
 
 	| copy |
-	copy := self class new.
+	copy := DLProgram new.
 	copy
 		wordSize: wordSize;
 		growthLimit: growthLimit.
@@ -354,6 +355,7 @@ DLProgram >> prepare [
 
 	| checker |
 	components ifNotNil: [ ^ self ].
+	relations do: [ :each | each needNothing ].
 	checker := DLChecker on: self.
 	checker check.
 	openNames := checker openNames.
@@ -408,6 +410,18 @@ DLProgram >> relation: aName of: aCollectionOrBlock columns: someColumns [
 	^ self addRelation: (DLObjectsRelation
 			   named: aName
 			   of: aCollectionOrBlock
+			   columns: someColumns
+			   in: self)
+]
+
+{ #category : 'declaring' }
+DLProgram >> relation: aName of: aCollectionOrBlock to: aSelectorOrBlock columns: someColumns [
+	"Answer a new relation between each object and each of the values that the selector or the block answers for it: `relation: 'sends' of: methods to: #messages columns: #( method selector )`."
+
+	^ self addRelation: (DLManyValuesRelation
+			   named: aName
+			   of: aCollectionOrBlock
+			   to: aSelectorOrBlock
 			   columns: someColumns
 			   in: self)
 ]

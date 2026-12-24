@@ -145,14 +145,18 @@ DLComputedRelationTest >> testCannotBeListed [
 { #category : 'tests' }
 DLComputedRelationTest >> testMissingValue [
 
-	| parent answer |
+	| parent answer other |
 	parent := self parent.
 	answer := program relation: 'answer' columns: #( class ).
 	program rule: [ :c :p |
 			answer @ { c } if: parent @ {
 					c.
 					p } ].
-	self should: [ program check ] report: #( notReady )
+	other := program relation: 'other' columns: #( class ).
+	other add: { Array }.
+	program check.
+	self assert: other size equals: 1.
+	self should: [ answer asArray ] report: #( notReady )
 ]
 
 { #category : 'tests' }
@@ -176,6 +180,21 @@ DLComputedRelationTest >> testNegation [
 ]
 
 { #category : 'tests' }
+DLComputedRelationTest >> testNoQuestionCanGiveTheValue [
+
+	| parent answer |
+	parent := self parent.
+	answer := program relation: 'answer' columns: #( n ).
+	program rule: [ :c :p :n |
+			answer @ { n } if: {
+					(n is: 1).
+					(parent @ {
+						 c.
+						 p }) } ].
+	self should: [ program check ] report: #( notReady )
+]
+
+{ #category : 'tests' }
 DLComputedRelationTest >> testOtherKnownColumnIsCompared [
 
 	| parent answer |
@@ -190,6 +209,54 @@ DLComputedRelationTest >> testOtherKnownColumnIsCompared [
 					Array.
 					Object } ].
 	self assert: 'answer' gives: #( #( 1 ) )
+]
+
+{ #category : 'tests' }
+DLComputedRelationTest >> testQuestionGivesTheValue [
+	"The rules can say nothing about all classes, and something about one."
+
+	| parent above |
+	parent := self parent.
+	above := program relation: 'above' columns: #( class parent ).
+	program rule: [ :a :b |
+			above @ {
+				a.
+				b } if: parent @ {
+					a.
+					b } ].
+	program rule: [ :a :b :c |
+			above @ {
+				a.
+				c } if: {
+					(above @ {
+						 a.
+						 b }).
+					(parent @ {
+						 b.
+						 c }) } ].
+	self
+		assertCollection: (program ask: [ :x |
+					 above @ {
+						 OrderedCollection.
+						 x } ])
+		hasSameElements: OrderedCollection allSuperclasses.
+	self assert: (program holds: [
+				 above @ {
+					 OrderedCollection.
+					 Object } ]).
+	self deny: (program holds: [
+				 above @ {
+					 Object.
+					 OrderedCollection } ]).
+	self should: [ above asArray ] report: #( notReady ).
+	self
+		should: [
+				program ask: [ :x :y |
+						above @ {
+							x.
+							y } ] ]
+		report: #( notReady ).
+	self assert: (program explain includesSubstring: 'waits for a question')
 ]
 
 { #category : 'tests' }
@@ -225,6 +292,48 @@ DLComputedRelationTest >> testRefreshAsksAgain [
 	self assert: 'answer' gives: #( #( 10 ) ).
 	program refresh.
 	self assert: 'answer' gives: #( #( 15 ) )
+]
+
+{ #category : 'tests' }
+DLComputedRelationTest >> testRuleGivesTheValueOfAQuestion [
+
+	| parent above start |
+	parent := self parent.
+	above := program relation: 'above' columns: #( class parent ).
+	start := program relation: 'start' columns: #( class ).
+	start addAll: {
+			{ Array }.
+			{ Set } }.
+	program rule: [ :a :b |
+			above @ {
+				a.
+				b } if: parent @ {
+					a.
+					b } ].
+	program rule: [ :a :b :c |
+			above @ {
+				a.
+				c } if: {
+					(parent @ {
+						 a.
+						 b }).
+					(above @ {
+						 b.
+						 c }) } ].
+	self
+		assertCollection: (program ask: [ :a :x |
+					 {
+						 (start @ { a }).
+						 (above @ {
+							  a.
+							  x }) } ])
+		hasSameElements: ({
+				 Array.
+				 Set } flatCollect: [ :class |
+					 class allSuperclasses collect: [ :each |
+							 {
+								 class.
+								 each } ] ])
 ]
 
 { #category : 'tests' }

@@ -130,6 +130,16 @@ DLAggregate >> isDistinct [
 	^ distinct
 ]
 
+{ #category : 'initialization' }
+DLAggregate >> keepOwnNames [
+	"A constant took the place of a variable, which is not mine any more."
+
+	| names |
+	names := self variableNames asSet.
+	injected := injected select: [ :each | names includes: each ].
+	keys := keys select: [ :each | names includes: each ]
+]
+
 { #category : 'accessing' }
 DLAggregate >> keys [
 	"The variables of my body that make two solutions different. Known once I am lowered."
@@ -192,9 +202,11 @@ DLAggregate >> typedAs: aKind [
 { #category : 'copying' }
 DLAggregate >> withChildren: someNodes [
 
-	^ target
-		  ifNil: [ self copy setOperator: operator target: nil body: someNodes ]
-		  ifNotNil: [ self copy setOperator: operator target: someNodes first body: someNodes allButFirst ]
+	| new |
+	new := target
+		       ifNil: [ self copy setOperator: operator target: nil body: someNodes ]
+		       ifNotNil: [ self copy setOperator: operator target: someNodes first body: someNodes allButFirst ].
+	^ injected ifNil: [ new ] ifNotNil: [ new keepOwnNames ]
 ]
 
 { #category : 'printing' }

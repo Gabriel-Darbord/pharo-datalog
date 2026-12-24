@@ -5,7 +5,7 @@ I say what to load for the Datalog engine.
 - `Code`: the ready relations and questions about the code of the image.
 - `Inspector`: the panes of the inspector.
 - `default`: the three above.
-- `Tests`: the tests too, with the programs of Soufflé that they read.
+- `Tests`: the tests too. Some of them read the programs of Souffle that are in the repository.
 "
 Class {
 	#name : 'BaselineOfDatalog',
@@ -21,10 +21,17 @@ BaselineOfDatalog >> baseline: spec [
 	spec for: #common do: [
 			spec
 				package: 'Datalog-Core';
+				package: 'Datalog-Code' with: [ spec requires: #( 'Datalog-Core' ) ];
+				package: 'Datalog-Inspector' with: [ spec requires: #( 'Datalog-Core' ) ];
 				package: 'Datalog-Tests' with: [ spec requires: #( 'Datalog-Core' ) ];
+				package: 'Datalog-Code-Tests' with: [ spec requires: #( 'Datalog-Code' ) ];
+				package: 'Datalog-Inspector-Tests' with: [ spec requires: #( 'Datalog-Inspector' ) ];
 				package: 'Datalog-Souffle-Tests' with: [ spec requires: #( 'Datalog-Core' 'Datalog-Tests' ) ].
 			spec
 				group: 'Core' with: #( 'Datalog-Core' );
-				group: 'default' with: #( 'Core' );
-				group: 'Tests' with: #( 'Datalog-Tests' 'Datalog-Souffle-Tests' ) ]
+				group: 'Code' with: #( 'Datalog-Code' );
+				group: 'Inspector' with: #( 'Datalog-Inspector' );
+				group: 'default' with: #( 'Core' 'Code' 'Inspector' );
+				group: 'Tests' with: #( 'default' 'Datalog-Tests' 'Datalog-Code-Tests' 'Datalog-Inspector-Tests'
+						   'Datalog-Souffle-Tests' ) ]
 ]

@@ -1,9 +1,16 @@
 "
 I say why a fact is an answer: the rule that gives it, the values of the variables of the rule, and a proof for each fact that the rule reads.
 
-	(reaches why: #( 'start' 'stop' )) text
+	| program |
+	program := DLProgram fromString: '
+		.decl sends(from: symbol, to: symbol)
+		.decl reaches(from: symbol, to: symbol)
+		sends(""start"", ""run""). sends(""run"", ""stop"").
+		reaches(a, b) :- sends(a, b).
+		reaches(a, c) :- reaches(a, b), sends(b, c).'.
+	program why: 'reaches(""start"", ""stop"")'
 
-I print myself as such a tree:
+I print myself as a tree:
 
 	reaches(""start"", ""stop"")
 	  by reaches(a, c) :- reaches(a, b), sends(b, c).

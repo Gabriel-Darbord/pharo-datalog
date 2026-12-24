@@ -105,7 +105,7 @@ DLComputedRelation >> matchesFor: someColumns [
 	^ (self wayFor: someColumns ifNone: [ ^ 0 ]) averageSize
 ]
 
-{ #category : 'accessing' }
+{ #category : 'planning' }
 DLComputedRelation >> needs [
 	"Say which values make me ready."
 

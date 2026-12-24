@@ -30,7 +30,9 @@ Class {
 		'growth',
 		'component',
 		'sizeLimit',
-		'kinds'
+		'kinds',
+		'neededColumns',
+		'missing'
 	],
 	#category : 'Datalog-Core-Relations',
 	#package : 'Datalog-Core',
@@ -291,9 +293,9 @@ DLRelation >> isListable [
 
 { #category : 'planning' }
 DLRelation >> isReadyWith: someColumns [
-	"Can I be read when only these columns are known? Always: I have my facts."
+	"Can I be read when only these columns are known? Mostly yes: I have my facts. But my rules may need a value that only a question gives."
 
-	^ true
+	^ neededColumns isNil or: [ someColumns includesAll: neededColumns ]
 ]
 
 { #category : 'accessing' }
@@ -316,6 +318,28 @@ DLRelation >> matchesFor: someColumns [
 DLRelation >> name [
 
 	^ name
+]
+
+{ #category : 'planning' }
+DLRelation >> need: someColumns because: someProblems [
+	"My rules can be used only when these columns are known. The problems say why."
+
+	neededColumns := (neededColumns ifNil: [ #(  ) ]) union: someColumns.
+	missing := (missing ifNil: [ #(  ) ]) , someProblems
+]
+
+{ #category : 'planning' }
+DLRelation >> needNothing [
+
+	neededColumns := nil.
+	missing := nil
+]
+
+{ #category : 'planning' }
+DLRelation >> needs [
+	"Say which values make me ready."
+
+	^ 'its rules begin from ' , (' and ' join: (neededColumns collect: [ :each | (columns at: each) name ]))
 ]
 
 { #category : 'testing' }
@@ -507,6 +531,12 @@ DLRelation >> stepsOn: aViewOrNil known: someColumns keys: someExpressions once:
 					  yourself ]
 ]
 
+{ #category : 'planning' }
+DLRelation >> stopWhenWaiting [
+
+	missing ifNotNil: [ DLProgramError signalProblems: missing ]
+]
+
 { #category : 'evaluation' }
 DLRelation >> table [
 
@@ -546,6 +576,12 @@ DLRelation >> tupleFrom: aFact [
 					 stored: (tuple at: each)
 					 ifNot: [ self refuse: aFact because: (tuple at: each) printString , ' is no value for ' , (columns at: each) printString ]) ].
 	^ tuple
+]
+
+{ #category : 'planning' }
+DLRelation >> waitsForAQuestion [
+
+	^ missing isNotNil
 ]
 
 { #category : 'explaining' }
