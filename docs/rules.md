@@ -91,8 +91,9 @@ the first question says so. Each variable of a negation needs a value from anoth
 - Integers have no limit. `program wordSize: 32` makes them wrap around as in Soufflé.
 - A block can take and give any object. It must answer the same thing each time for the same values, because the engine
   asks when it wants and as often as it wants.
-- An error of the arithmetic, such as a division by zero, is a `DLEvaluationError` that names the rule. A column without a
-  type can have objects that do not understand an operation. Then, and when a block fails, the error is the one of Pharo.
+- An error stops the computation with a `DLEvaluationError` that names the rule: a division by zero, a string that is not a
+  number, an object that does not understand the operation, or a block that fails. For the last two, `cause` is the error
+  of Pharo.
 
 ## Aggregates
 
@@ -142,5 +143,19 @@ number(0).
 number(n + 1) :- number(n).
 ```
 
-When such rules have given 1,000,000 facts, the engine stops with a `DLGrowthError` that names them. `growthLimit:`
-changes this number. The answers that were half done are forgotten, and the program can be used again.
+When such rules have given 1,000,000 facts, the engine stops with a `DLGrowthError` that names them. The answers that were
+half done are forgotten, and the program can be used again.
+
+Only the facts of these rules count. Other rules can give any number of facts, because they end:
+
+- the rules that only move values, such as the paths of a graph;
+- a rule that computes from complete relations only;
+- a rule with a bound, such as `number(n + 1) :- number(n), n < 5000000.` It adds or subtracts an integer, and compares
+  with a value that is known before. All the rules that need each other must go the same way, up or down;
+- a rule with `%` between integers, or with `min` and `max`, which have only so many results.
+
+The engine cannot see for every rule that it ends. If yours does, and needs more facts, give it a higher limit:
+
+```smalltalk
+program growthLimit: 20000000
+```

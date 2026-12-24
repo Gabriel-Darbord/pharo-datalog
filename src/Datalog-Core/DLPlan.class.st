@@ -48,13 +48,16 @@ DLPlan >> run [
 
 { #category : 'running' }
 DLPlan >> runWith: aTuple [
-	"The tuple has the values of my inputs. Answer whether there is a solution."
+	"The tuple has the values of my inputs. Answer whether there is a solution. The error of an object that does not understand an operation, or of a block, becomes one that names the rule."
 
 	| frame |
 	frame := Array new: size.
 	inputs withIndexDo: [ :register :index | frame at: register put: (aTuple at: index) ].
 	start prepare.
-	^ [ start run: frame ]
+	^ [
+		  [ start run: frame ]
+			  on: Error - DLError
+			  do: [ :error | (DLEvaluationError new cause: error) signal ] ]
 		  on: DLEvaluationError
 		  do: [ :error |
 				  error rule ifNil: [ error rule: clause rule ].

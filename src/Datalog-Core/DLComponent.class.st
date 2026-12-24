@@ -23,7 +23,9 @@ Class {
 		'computed',
 		'withdrawalPlans',
 		'followingPlans',
-		'additionPlans'
+		'additionPlans',
+		'growingClauses',
+		'made'
 	],
 	#category : 'Datalog-Core-Evaluation',
 	#package : 'Datalog-Core',
@@ -49,29 +51,6 @@ DLComponent >> aggregatedRelations [
 	^ found
 ]
 
-{ #category : 'computing' }
-DLComponent >> checkGrowth [
-	"When none of the rules that make values gave something in this round, I wait for the next one, to name the right rules. Without end, there is one."
-
-	| growing |
-	(relations sum: [ :each | each table count ]) > program growthLimit ifFalse: [ ^ self ].
-	growing := clauses select: [ :each |
-			           (self isMaking: each) and: [
-				           (self ownPositionsIn: each) isNotEmpty and: [ (program relationNamed: each head relationName) growth hasNews ] ] ].
-	growing ifEmpty: [ ^ self ].
-	DLGrowthError new
-		rules: (growing collect: [ :each | each rule ] as: OrderedCollection) removeDuplicates;
-		signal: (String streamContents: [ :stream |
-						 stream
-							 nextPutAll: 'More than ';
-							 print: program growthLimit;
-							 nextPutAll: ' facts, and there are still new ones. These rules make new values from their own facts, maybe without end:'.
-						 growing do: [ :each |
-								 stream
-									 space;
-									 print: each rule ] ])
-]
-
 { #category : 'accessing' }
 DLComponent >> clauses [
 
@@ -86,6 +65,18 @@ DLComponent >> compute [
 	self usedRelations do: [ :each | each component ifNotNil: [ :component | component compute ] ].
 	self evaluate.
 	computed := true
+]
+
+{ #category : 'computing' }
+DLComponent >> countFactsOf: aPlan [
+	"Run the plan, and answer how many new facts it gave."
+
+	| table before |
+	table := (program relationNamed: aPlan clause head relationName) table.
+	before := table count.
+	aPlan run.
+	made := made + table count - before.
+	^ table count - before
 ]
 
 { #category : 'computing' }
@@ -144,6 +135,12 @@ DLComponent >> explainSteps: someSteps on: aStream [
 				cr ]
 ]
 
+{ #category : 'accessing' }
+DLComponent >> growingClauses [
+
+	^ growingClauses ifNil: [ growingClauses := (DLGrowthGuard on: self) growingClauses ]
+]
+
 { #category : 'computing' }
 DLComponent >> hasEnough [
 
@@ -170,13 +167,10 @@ DLComponent >> isComputed [
 ]
 
 { #category : 'testing' }
-DLComponent >> isMaking: aClause [
-	"Can the clause give values that were nowhere before?"
+DLComponent >> isOwn: anAtom [
+	"Is it an atom of one of my relations?"
 
-	aClause nodesDo: [ :each |
-			(each isCall or: [ each isCounter or: [ each isAtom and: [ (program relationNamed: each relationName) makesValues ] ] ])
-				ifTrue: [ ^ true ] ].
-	^ false
+	^ self is: anAtom ownAtom: true
 ]
 
 { #category : 'testing' }
@@ -190,6 +184,13 @@ DLComponent >> isTouched [
 
 	^ (relations anySatisfy: [ :each | each change hasGivenNews ]) or: [
 		  self usedRelations anySatisfy: [ :each | each change isEffective ] ]
+]
+
+{ #category : 'testing' }
+DLComponent >> makesValues: anAtom [
+	"Can the relation answer values that no fact had, because a block computes them?"
+
+	^ (program relationNamed: anAtom relationName) makesValues
 ]
 
 { #category : 'updating' }
@@ -366,6 +367,22 @@ DLComponent >> relations [
 ]
 
 { #category : 'computing' }
+DLComponent >> runRound [
+	"The facts of the clauses that may never end are counted. The others give only so many facts, however many."
+
+	| growing |
+	growing := OrderedCollection new.
+	loopPlans do: [ :each |
+			each key isEmpty ifFalse: [
+					| clause |
+					clause := each value clause.
+					(self growingClauses includes: clause)
+						ifFalse: [ each value run ]
+						ifTrue: [ (self countFactsOf: each value) > 0 ifTrue: [ growing addIfNotPresent: clause rule ] ] ] ].
+	(growing isEmpty or: [ made <= program growthLimit ]) ifFalse: [ self stopGrowthOf: growing ]
+]
+
+{ #category : 'computing' }
 DLComponent >> runThoseWithNews: somePlans [
 	"Each is an association between a view and the plan that begins with it."
 
@@ -388,10 +405,27 @@ DLComponent >> spread [
 
 	relations do: [ :each | each growth advance ].
 	self isRecursive ifFalse: [ ^ self ].
+	made := 0.
 	[ self hasNews and: [ self hasEnough not ] ] whileTrue: [
-			self runThoseWithNews: loopPlans.
-			relations do: [ :each | each growth advance ].
-			self checkGrowth ]
+			self runRound.
+			relations do: [ :each | each growth advance ] ]
+]
+
+{ #category : 'computing' }
+DLComponent >> stopGrowthOf: someRules [
+
+	DLGrowthError new
+		rules: someRules;
+		signal: (String streamContents: [ :stream |
+						 stream
+							 nextPutAll: 'Stopped after more than ';
+							 print: program growthLimit;
+							 nextPutAll:
+								 ' facts from rules that make new values from their own facts, and that may never end. If this program ends, give it a higher limit with growthLimit:. The rules:'.
+						 someRules do: [ :each |
+								 stream
+									 space;
+									 print: each ] ])
 ]
 
 { #category : 'updating' }

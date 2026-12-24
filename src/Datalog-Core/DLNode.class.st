@@ -96,6 +96,13 @@ DLNode >> isNegation [
 ]
 
 { #category : 'testing' }
+DLNode >> isOrder [
+	"Do I compare with `<`, `<=`, `>` or `>=`?"
+
+	^ false
+]
+
+{ #category : 'testing' }
 DLNode >> isTest [
 	"Am I a question to a block?"
 
