@@ -62,7 +62,7 @@ DLCast >> withChildren: someNodes [
 	^ self copy setTerm: someNodes first typeName: typeName
 ]
 
-{ #category : 'accessing' }
+{ #category : 'testing' }
 DLCast >> withoutCast [
 
 	^ term withoutCast

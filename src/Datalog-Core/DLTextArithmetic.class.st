@@ -50,7 +50,7 @@ DLTextArithmetic >> partOf: aString from: anIndex size: anInteger [
 	^ text copyFrom: anIndex + 1 to: last
 ]
 
-{ #category : 'text' }
+{ #category : 'arithmetic' }
 DLTextArithmetic >> plus: a with: b [
 
 	^ self join: {

@@ -34,7 +34,7 @@ DLTruth >> not [
 		  yourself
 ]
 
-{ #category : 'accessing' }
+{ #category : 'evaluating' }
 DLTruth >> value [
 
 	^ value

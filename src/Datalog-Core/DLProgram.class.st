@@ -152,6 +152,13 @@ DLProgram >> computeRelation: aRelation [
 		aRelation component ifNotNil: [ :component | component compute ] ] ifCurtailed: [ self forgetAnswers ]
 ]
 
+{ #category : 'declaring' }
+DLProgram >> computedRelation: aName columns: someColumns [
+	"Answer a new relation whose facts are computed when they are needed. Say how with `from:by:`."
+
+	^ self addRelation: (DLComputedRelation named: aName columns: someColumns in: self)
+]
+
 { #category : 'copying' }
 DLProgram >> copyWithoutAnswers [
 	"Answer a program with the same types, relations, given facts and rules, and nothing computed."
@@ -315,11 +322,26 @@ DLProgram >> redeclared [
 	^ redeclared
 ]
 
+{ #category : 'evaluation' }
+DLProgram >> refresh [
+	"Compute everything from nothing at the next question: objects of the image have changed. The collections are read again, the blocks asked again, and each value is found by its new hash."
+
+	self forgetAnswers.
+	relations do: [ :each | each refresh ]
+]
+
 { #category : 'declaring' }
 DLProgram >> relation: aName columns: someColumns [
 	"Answer a new relation. A column is a name, or an association between a name and the name of a type."
 
 	^ self addRelation: (DLRelation named: aName columns: someColumns in: self)
+]
+
+{ #category : 'declaring' }
+DLProgram >> relation: aName of: aCollectionOrBlock columns: someColumns [
+	"Answer a new relation with a fact for each object. A column is a name with a selector or a block, as `#size -> [ :each | each size ]`, or a name that is the selector too."
+
+	^ self addRelation: (DLObjectsRelation named: aName of: aCollectionOrBlock columns: someColumns in: self)
 ]
 
 { #category : 'declaring' }

@@ -89,7 +89,7 @@ DLConstant >> typedAs: aKind [
 	kind = #float ifTrue: [ value := value asFloat ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'evaluating' }
 DLConstant >> value [
 
 	^ value

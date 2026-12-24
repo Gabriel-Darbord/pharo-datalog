@@ -252,6 +252,13 @@ DLRelation >> isEquivalence [
 ]
 
 { #category : 'testing' }
+DLRelation >> isFixed [
+	"Do my facts stay the same until the program is refreshed?"
+
+	^ false
+]
+
+{ #category : 'testing' }
 DLRelation >> isInline [
 	"Can my rules take the place of my name?"
 
@@ -328,6 +335,17 @@ DLRelation >> qualifiers: someStrings [
 	qualifiers := someStrings
 ]
 
+{ #category : 'private' }
+DLRelation >> refresh [
+	"The values may have another hash now: put each fact in its place again."
+
+	| facts |
+	facts := given asArray.
+	given := DLTable arity: self arity.
+	given addAll: facts.
+	self setTable: given
+]
+
 { #category : 'facts' }
 DLRelation >> refuse: aFact because: aString [
 
@@ -387,7 +405,7 @@ DLRelation >> setTable: aTable [
 	change := DLChange of: self
 ]
 
-{ #category : 'answers' }
+{ #category : 'accessing' }
 DLRelation >> size [
 
 	self bringUpToDate.

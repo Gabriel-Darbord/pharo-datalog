@@ -9,7 +9,7 @@ Class {
 	#tag : 'Rules'
 }
 
-{ #category : 'tests' }
+{ #category : 'asserting' }
 DLTypesTest >> should: aString report: someKinds [
 
 	self should: [ (DLProgram fromString: aString) check ] reportKinds: someKinds

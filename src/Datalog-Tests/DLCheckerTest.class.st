@@ -8,7 +8,7 @@ Class {
 	#package : 'Datalog-Tests'
 }
 
-{ #category : 'helpers' }
+{ #category : 'accessing' }
 DLCheckerTest >> at: aName [
 
 	^ program relationNamed: aName

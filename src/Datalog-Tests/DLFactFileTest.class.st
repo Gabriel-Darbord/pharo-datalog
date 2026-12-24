@@ -18,7 +18,7 @@ DLFactFileTest >> file: aName with: aString [
 	directory / aName writeStreamDo: [ :stream | stream nextPutAll: aString withUnixLineEndings ]
 ]
 
-{ #category : 'tests' }
+{ #category : 'running' }
 DLFactFileTest >> setUp [
 
 	super setUp.

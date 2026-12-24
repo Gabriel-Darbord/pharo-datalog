@@ -80,7 +80,7 @@ DLToken >> setKind: aSymbol value: anObject place: aPlace [
 	place := aPlace
 ]
 
-{ #category : 'accessing' }
+{ #category : 'evaluating' }
 DLToken >> value [
 
 	^ value

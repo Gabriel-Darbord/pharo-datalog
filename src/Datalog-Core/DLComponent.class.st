@@ -226,7 +226,7 @@ DLComponent >> planChanges [
 			(derivationPlans at: (program relationNamed: clause head relationName)) add:
 				((DLPlanner on: program) planOneOf: clause views: (self viewsAfterFor: clause)).
 			clause literals withIndexDo: [ :each :position |
-					(each isAtom or: [ each isNegation ]) ifTrue: [
+					((each isAtom or: [ each isNegation ]) and: [ (self relationAt: position of: clause) isFixed not ]) ifTrue: [
 							self planWithdrawal: clause at: position.
 							(self is: each ownAtom: true) ifFalse: [ self planAddition: clause at: position ] ] ] ]
 ]

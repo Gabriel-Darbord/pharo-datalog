@@ -349,6 +349,20 @@ DLProgramTest >> testRecursionEndsOnACircle [
 	self assert: 'path' gives: #( #( 1 1 ) #( 1 2 ) #( 1 3 ) #( 2 1 ) #( 2 2 ) #( 2 3 ) #( 3 1 ) #( 3 2 ) #( 3 3 ) )
 ]
 
+{ #category : 'tests' }
+DLProgramTest >> testRefreshFindsAGivenFactThatChanged [
+
+	| name relation |
+	name := 'abc' copy.
+	relation := program relation: 'name' columns: #( name ).
+	relation add: { name }.
+	self assert: (relation includes: #( 'abc' )).
+	name at: 1 put: $x.
+	self deny: (relation includes: #( 'xbc' )).
+	program refresh.
+	self assert: (relation includes: #( 'xbc' ))
+]
+
 { #category : 'tests - rules' }
 DLProgramTest >> testRelationWithFactsAndRules [
 
