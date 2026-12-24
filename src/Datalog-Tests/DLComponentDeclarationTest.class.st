@@ -238,6 +238,16 @@ calls.edge("a", "b"). calls.edge("b", "c").'.
 ]
 
 { #category : 'tests' }
+DLComponentDeclarationTest >> testRepeatedDirectives [
+	"In a component a second `.input` of a relation is an error. A second `.output` is not, and neither is one outside, as in Souffle."
+
+	self should: [ program addString: '.comp C { .decl a(x: number) .input a .input a } .init c = C' ] report: #( redefinition ).
+	program addString: '.comp C { .decl a(x: number) .output a .output a } .init c = C'.
+	program addString: '.decl b(x: number) .input b .input b'.
+	self assert: program relations size equals: 2
+]
+
+{ #category : 'tests' }
 DLComponentDeclarationTest >> testTypesInAComponent [
 	"Each instance has types of its own, and branches too."
 

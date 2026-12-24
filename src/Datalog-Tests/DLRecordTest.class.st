@@ -221,6 +221,19 @@ named(z) :- p(x, y), r = [x, y], r = [3, z].'.
 ]
 
 { #category : 'tests' }
+DLRecordTest >> testRecordsTakenApartEnd [
+	"A rule that only opens records ends by itself, so no limit counts its facts. One that makes a record with its own is counted."
+
+	self lists.
+	program
+		addString: 'list([3, [2, [1, nil]]]). list(l) :- list([_, l]).';
+		growthLimit: 1.
+	self assert: (program relationNamed: 'list') size equals: 4.
+	program addString: 'list([n, l]) :- list([_, l]), list([n, _]).'.
+	self should: [ program compute ] raise: DLGrowthError
+]
+
+{ #category : 'tests' }
 DLRecordTest >> testRecordsWithoutEnd [
 
 	self lists.

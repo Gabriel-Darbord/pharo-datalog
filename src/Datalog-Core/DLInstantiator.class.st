@@ -61,6 +61,24 @@ DLInstantiator >> add [
 	self fillProgram
 ]
 
+{ #category : 'private' }
+DLInstantiator >> checkDirectives: someDirectives [
+	"As Souffle does in components, and nowhere else: refuse to do the same with a relation as the first of its directives, but for `.output`."
+
+	| firsts problems |
+	firsts := Dictionary new.
+	problems := OrderedCollection new.
+	someDirectives do: [ :each |
+			firsts
+				at: each relationName
+				ifPresent: [ :first |
+						(first kind = each kind and: [ each kind ~= #output ]) ifTrue: [
+							problems add:
+								(DLProblem kind: #redefinition text: 'There is already an .' , each kind , ' for ' , each relationName node: each) ] ]
+				ifAbsent: [ firsts at: each relationName put: each ] ].
+	problems ifNotEmpty: [ DLProgramError signalProblems: problems ]
+]
+
 { #category : 'instantiating' }
 DLInstantiator >> collect: aDeclaration in: anInstance bindings: aDictionary overridden: aSet [
 	"Take the parts of the component and of those that it inherits from. The set has the names of the relations whose rules are replaced."
@@ -95,12 +113,14 @@ DLInstantiator >> countOneFor: aReference in: anInstance [
 DLInstantiator >> fillProgram [
 	"A relation that tells the rounds of another one has its columns: it is made after the others."
 
-	| declarations |
+	| declarations ownDirectives |
+	ownDirectives := self renamed: directives.
+	self checkDirectives: ownDirectives.
 	unit types , (self renamed: types) do: [ :each | program addTypeDeclaration: each ].
 	declarations := unit relations , (self renamed: relations).
 	(declarations reject: [ :each | each isDelta ]) , (declarations select: [ :each | each isDelta ]) do: [ :each |
 		program declare: (each relationIn: program) ].
-	unit directives , (self renamed: directives) do: [ :each | program addDirective: each ].
+	unit directives , ownDirectives do: [ :each | program addDirective: each ].
 	unit components do: [ :each | program addComponentDeclaration: each ].
 	unit rules , (self renamed: rules) do: [ :each |
 			each isFact

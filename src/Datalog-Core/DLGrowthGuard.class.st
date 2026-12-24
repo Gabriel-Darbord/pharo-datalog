@@ -146,8 +146,16 @@ DLGrowthGuard >> madeNamesOf: aClause [
 ]
 
 { #category : 'private' }
+DLGrowthGuard >> readPartsOf: aRecordTerm from: aName [
+
+	{
+		settled.
+		own } do: [ :each | (each includes: aName) ifTrue: [ each addAll: aRecordTerm variableNames ] ]
+]
+
+{ #category : 'private' }
 DLGrowthGuard >> readVariablesOf: aClause [
-	"The settled variables take their values from what is complete before the first round, so there are only so many. My own ones take them from the facts of the component."
+	"The settled variables take their values from what is complete before the first round, so there are only so many. My own ones take them from the facts of the component. What a record holds comes from the same place as the record."
 
 	| before |
 	settled := Set new.
@@ -158,9 +166,11 @@ DLGrowthGuard >> readVariablesOf: aClause [
 						ifTrue: [ own addAll: each variableNames ]
 						ifFalse: [ (component makesValues: each) ifFalse: [ settled addAll: each variableNames ] ] ] ].
 	[
-		before := settled size.
-		self equalitiesOf: aClause do: [ :name :term | (self isSettled: term) ifTrue: [ settled add: name ] ].
-		settled size > before ] whileTrue
+		before := settled size + own size.
+		self equalitiesOf: aClause do: [ :name :term |
+				(self isSettled: term) ifTrue: [ settled add: name ].
+				term isRecord ifTrue: [ self readPartsOf: term from: name ] ].
+		settled size + own size > before ] whileTrue
 ]
 
 { #category : 'initialization' }
