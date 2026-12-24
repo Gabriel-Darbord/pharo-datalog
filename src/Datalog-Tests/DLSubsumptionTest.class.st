@@ -24,6 +24,28 @@ way(a, c) <= way(a, d) :- d < c.'.
 ]
 
 { #category : 'tests' }
+DLSubsumptionTest >> testACircleHasALimit [
+	"Each fact replaces the one before, and the first one replaces the last. No fact is new, and this never ends, in Souffle too."
+
+	program addString: '.decl beats(a: number, b: number)
+beats(2, 1). beats(3, 2). beats(1, 3).
+.decl p(x: number)
+p(1).
+p(y) :- p(x), beats(y, x).
+p(x) <= p(y) :- beats(y, x).'.
+	program growthLimit: 100.
+	[
+		program compute.
+		self fail ]
+		on: DLGrowthError
+		do: [ :error |
+				self assert: error rules asArray equals: { program rules last }.
+				self assert: (error messageText includesSubstring: 'growthLimit:') ].
+	(program relationNamed: 'beats') remove: #( 1 3 ).
+	self assert: 'p' gives: #( #( 3 ) )
+]
+
+{ #category : 'tests' }
 DLSubsumptionTest >> testChanges [
 
 	| edge way |
@@ -72,6 +94,21 @@ best(t, p) <= best(t, q) :- p < q.'.
 	self assert: 'best' gives: #( #( 'a' 3 ) #( 'b' 2 ) ).
 	(program relationNamed: 'best') remove: #( 'a' 3 ).
 	self assert: 'best' gives: #( #( 'a' 1 ) #( 'b' 2 ) )
+]
+
+{ #category : 'tests' }
+DLSubsumptionTest >> testManyReplacedFactsHaveNoLimit [
+	"Each fact stays once at most. The limit is for facts that come back."
+
+	program addString: '.decl n(x: number)
+.decl best(x: number)
+n(x) :- x = range(1, 1000).
+best(1).
+best(x + 1) :- best(x), n(x).
+best(1) :- best(_).
+best(x) <= best(y) :- x < y.'.
+	program growthLimit: 100.
+	self assert: 'best' gives: #( #( 1000 ) )
 ]
 
 { #category : 'tests' }

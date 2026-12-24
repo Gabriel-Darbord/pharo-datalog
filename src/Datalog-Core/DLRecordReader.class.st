@@ -58,11 +58,10 @@ DLRecordReader >> peekForNil [
 DLRecordReader >> read: aString kind: aKind ifNot: aBlock [
 	"The whole text must be the value."
 
-	| value |
-	stream := aString readStream.
-	failure := [ ^ aBlock value ].
-	value := self readKind: aKind.
-	stream atEnd ifFalse: [ self fail ].
+	| text value |
+	text := aString readStream.
+	value := self readFrom: text kind: aKind ifNot: aBlock.
+	text atEnd ifFalse: [ ^ aBlock value ].
 	^ value
 ]
 
@@ -73,20 +72,28 @@ DLRecordReader >> readFields: someFields until: aCharacter [
 	values := Array new: someFields size.
 	someFields withIndexDo: [ :each :index |
 			index > 1 ifTrue: [ self expect: $, ].
-			values at: index put: (self readKind: (program types kindOf: each typeName)) ].
+			values at: index put: (self readKind: (program types kindOf: each typeName) until: aCharacter) ].
 	self expect: aCharacter.
 	^ values
 ]
 
-{ #category : 'private' }
-DLRecordReader >> readKind: aKindOrNil [
+{ #category : 'reading' }
+DLRecordReader >> readFrom: aStream kind: aKind ifNot: aBlock [
+	"Read the value that comes next, and leave the stream after it."
 
-	| text |
+	stream := aStream.
+	failure := [ ^ aBlock value ].
+	^ self readRecord: (program arithmeticFor: aKind) type
+]
+
+{ #category : 'private' }
+DLRecordReader >> readKind: aKindOrNil until: aCharacter [
+	"The character ends the record that the value is in."
+
 	stream skipSeparators.
-	(aKindOrNil isNil or: [ aKindOrNil = #symbol ]) ifTrue: [ ^ self readSymbol ].
+	(aKindOrNil isNil or: [ aKindOrNil = #symbol ]) ifTrue: [ ^ self readSymbolUntil: aCharacter ].
 	(DLTypes primitives includes: aKindOrNil) ifFalse: [ ^ self readRecord: (program arithmeticFor: aKindOrNil) type ].
-	text := self upToEndOfValue trimRight.
-	^ file valueOf: text kind: aKindOrNil ifNot: failure
+	^ file valueOf: (self upToCommaOr: aCharacter) trimRight kind: aKindOrNil ifNot: failure
 ]
 
 { #category : 'private' }
@@ -101,26 +108,23 @@ DLRecordReader >> readName [
 DLRecordReader >> readRecord: aType [
 
 	| tag fields |
-	aType isSum
-		ifTrue: [
-				self expect: $$.
-				tag := self readName.
-				fields := (aType fieldsOf: tag) ifNil: [ self fail ].
-				fields ifEmpty: [ ^ program records tag: tag withAll: #(  ) ].
-				self expect: $( ]
-		ifFalse: [
-				self peekForNil ifTrue: [ ^ nil ].
-				fields := aType fields.
-				self expect: $[ ].
-	^ program records tag: tag withAll: (self readFields: fields until: (aType isSum
-				    ifTrue: [ $) ]
-				    ifFalse: [ $] ]))
+	aType isSum ifFalse: [
+			stream skipSeparators.
+			self peekForNil ifTrue: [ ^ nil ].
+			self expect: $[.
+			^ program records tag: nil withAll: (self readFields: aType fields until: $]) ].
+	self expect: $$.
+	tag := self readName.
+	fields := (aType fieldsOf: tag) ifNil: [ self fail ].
+	fields ifEmpty: [ ^ program records tag: tag withAll: #(  ) ].
+	self expect: $(.
+	^ program records tag: tag withAll: (self readFields: fields until: $))
 ]
 
 { #category : 'private' }
-DLRecordReader >> readSymbol [
+DLRecordReader >> readSymbolUntil: aCharacter [
 
-	(stream peekFor: $") ifFalse: [ ^ self upToEndOfValue ].
+	(stream peekFor: $") ifFalse: [ ^ self upToCommaOr: aCharacter ].
 	^ String streamContents: [ :symbol |
 			  | next |
 			  [ (next := self next) = $" ] whileFalse: [
@@ -137,11 +141,11 @@ DLRecordReader >> setFile: aFactFile program: aProgram [
 ]
 
 { #category : 'private' }
-DLRecordReader >> upToEndOfValue [
-	"A text without quotes ends at the first of these, whatever is in it."
+DLRecordReader >> upToCommaOr: aCharacter [
+	"A text without quotes ends at the first of these, whatever is in it. Other brackets are characters like the others, as in Souffle."
 
 	^ String streamContents: [ :text |
 			  [
 				  stream atEnd ifTrue: [ self fail ].
-				  ',])' includes: stream peek ] whileFalse: [ text nextPut: stream next ] ]
+				  stream peek = $, or: [ stream peek = aCharacter ] ] whileFalse: [ text nextPut: stream next ] ]
 ]

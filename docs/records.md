@@ -64,8 +64,13 @@ list into: [ :head :tail | head -> tail ]
   `$Circle(r)`.
 - The parts can be any object when the type says nothing about them, as in the columns of a relation without types.
 
-In files, a record is written as in the text of a program: `[1, [2, nil]]` and `$Circle(3)`. In JSON it is a list, or an
-object with the names of the parts.
+In files, a record is written as in the text of a program: `[1, [2, nil]]` and `$Circle(3)`. A string in it has no quotes,
+as in Soufflé: `[main(int), nil]`. So a string cannot be read back when it has a comma or the bracket that ends what
+it is in, or when it begins with a space or a quote. In a file that you write yourself, put quotes around it:
+`["a, b", nil]`.
+
+In JSON, a record is a list, or an object with the names of the parts. Sum types have no form in JSON, in Soufflé either: an
+error says so.
 
 ## A record that grows without end
 

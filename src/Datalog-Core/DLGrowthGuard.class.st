@@ -1,6 +1,6 @@
 "
 I find the clauses of a component that may give new values without end: `growthLimit:` of the program counts only their facts.
-Rules that only move values from fact to fact always end, since there are only so many facts with these values. I leave out these too, although they compute:
+Rules that only move values from fact to fact give only so many facts, since there are only so many with these values. So they end, unless a rule with `<=` takes facts away again and again: DLSubsumption looks for that. I leave out these too, although they compute:
 - the value comes only from relations that are complete before: `p(x, z) :- p(x, y), q(w), z = w + 1.`
 - the value has a bound: `n(x + 1) :- n(x), x < 5000000.` Every step goes the same way, and a comparison with a value that is known before stops it.
 - there are only so many results: `n((x * 3) % 100) :- n(x).`

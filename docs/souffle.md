@@ -39,11 +39,15 @@ error names it.
 | `autoinc()` | gives numbers in the order of the evaluation | also, in another order |
 | `choice-domain` | keeps the fact that comes first | also, and it can be another one |
 | `<=` when a fact that goes away was already used, and nothing better replaces what it gave | depends on the order of the evaluation | also, and it can be another order |
+| `<=` when a better fact and what its condition needs come in the same round | can keep the worse fact | takes it out |
 | `choice-domain` on an `inline` relation | the choice is forgotten | the choice counts |
 | `<=` with a condition that has nothing in common with the two facts | the rule is dropped without a word | the rule counts |
 | A record that must contain itself, as in `l = [x, l]` | the program aborts | it has no answer |
 | `#define` in a file of `.include` | is dropped without a word | an error |
 | A rule that makes new values without end | runs until the memory is full | is stopped, with [an error](rules.md#a-program-that-does-not-end) |
+| `<=` with facts that replace each other in a circle | runs for ever | is stopped, with [an error](rules.md#facts-that-replace-each-other-in-a-circle) |
+| A symbol with a `[` that nothing closes, in a file with `delimiter=","` | an error, or a crash | ends at the next comma |
+| A sum type with a comma in it, in such a file | an error | is read |
 
 ## How this is checked
 

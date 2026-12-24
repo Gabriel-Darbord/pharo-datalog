@@ -44,6 +44,38 @@ a
 ]
 
 { #category : 'tests' }
+DLFactFileTest >> testBracketsInAStringBesideARecord [
+	"With a comma between the columns, only the commas between square brackets belong to a string, as in Souffle. A bracket alone is a character like another."
+
+	| texts |
+	program addString: '.type List = [ head: symbol, tail: List ]
+.type Shape = Box { name: symbol, width: number } | Of { l: List } | Dot {}
+.decl a(s: symbol, l: List)
+.input a(delimiter=",")
+.decl b(s: Shape, t: symbol)
+.input b(delimiter=",")
+.decl c(s: symbol, t: symbol)
+.input c(delimiter=",")'.
+	self file: 'a.facts' with: '(,[1, nil]
+x),[f(int), nil]
+[x,y],nil
+z],["a]", nil]
+'.
+	self file: 'b.facts' with: '$Box(a[1], 3),)
+$Of([a(, nil]),(
+$Dot,[
+'.
+	self file: 'c.facts' with: 'a[1,b
+[x,y],
+'.
+	program readFactsFrom: directory.
+	texts := [ :name | (program relationNamed: name) asArray collect: [ :each | each first asString , ' ' , each second asString ] ].
+	self assertCollection: (texts value: 'a') hasSameElements: #( '( ["1", nil]' 'x) ["f(int)", nil]' '[x,y] nil' 'z] ["a]", nil]' ).
+	self assertCollection: (texts value: 'b') hasSameElements: #( '$Box("a[1]", 3) )' '$Of(["a(", nil]) (' '$Dot() [' ).
+	self assert: 'c' gives: #( #( 'a[1' 'b' ) #( '[x,y]' '' ) )
+]
+
+{ #category : 'tests' }
 DLFactFileTest >> testCommaInARecordEndsNothing [
 
 	self file: 'a.facts' with: '1,[2,[3,nil]],4
@@ -199,6 +231,25 @@ c(nil).'.
 ]
 
 { #category : 'tests' }
+DLFactFileTest >> testStringsInRecordsComeBack [
+	"A string without quotes ends at a comma, or at the character that ends what it is in."
+
+	| declarations facts |
+	declarations := '.type List = [ head: symbol, tail: List ]
+.type Shape = Box { name: symbol, width: number } | Dot {}
+.decl a(l: List, s: Shape)
+'.
+	program addString: declarations , '.output a(filename="a.facts")
+a(["main(int)", ["operator()", nil]], $Box("a[1]", 3)).
+a([")", nil], $Box("]", 4)).'.
+	program writeAnswersTo: directory.
+	facts := (program relationNamed: 'a') asArray collect: [ :each | each printString ].
+	program := DLProgram fromString: declarations , '.input a'.
+	program readFactsFrom: directory.
+	self assertCollection: ((program relationNamed: 'a') asArray collect: [ :each | each printString ]) hasSameElements: facts
+]
+
+{ #category : 'tests' }
 DLFactFileTest >> testWrongJson [
 
 	program addString: '.type List = [ head: number, tail: List ]
@@ -224,6 +275,17 @@ DLFactFileTest >> testWrongLineIsTold [
 		do: [ :error |
 				self assert: error line equals: 2.
 				self assert: error messageText equals: 'Line 2 is not a fact of a(x:number): 2x' ]
+]
+
+{ #category : 'tests' }
+DLFactFileTest >> testWrongLinesWithCommas [
+
+	program addString: '.type List = [ head: number, tail: List ]
+.decl a(l: List, x: number)
+.input a(delimiter=",")'.
+	#( '' '[1, nil]' '[1, nil],' '[1, nil],x' '[1, nil] ,2' '[1, nil]2' '[1, nil,2' 'nil' 'nil2' ',2' ) do: [ :each |
+			self file: 'a.facts' with: each , String lf.
+			self should: [ program readFactsFrom: directory ] raise: DLFileError ]
 ]
 
 { #category : 'tests' }

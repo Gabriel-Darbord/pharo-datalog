@@ -363,7 +363,7 @@ DLProgram >> forgetAnswers [
 
 { #category : 'accessing' }
 DLProgram >> growthLimit [
-	"The number of facts at which a computation is stopped, when its rules can make new values without end."
+	"The number of facts at which a computation is stopped, when its rules can make new values without end, or replace the same facts again and again."
 
 	^ growthLimit
 ]

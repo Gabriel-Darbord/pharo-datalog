@@ -6,14 +6,15 @@
 - Rules written in Pharo, and rules as text in the syntax of Soufflé. Errors have a place and say what is wrong.
 - Negation in layers, comparisons, arithmetic, text functions, and `count`, `sum`, `min`, `max` and `mean`.
 - A limit for programs that make new values without end. The error names the rules that were growing. Rules that surely end
-  have no limit.
+  have no limit. Rules with `<=` whose facts replace each other in a circle are stopped too.
 - An object that does not understand an operation, or a block that fails, stops the computation with an error that names
   the rule.
 - Relations made from the objects of the image, and relations that blocks compute.
 - Questions that compute only the part that they need, and `explain` to see the plan.
 - Proofs: `why:` gives the rules and the facts behind an answer.
 - Changes: facts are added and removed, and only what depends on them is computed again.
-- Records, `nil` and sum types, in rules, in files and in JSON. `DLRecord` takes them from Pharo objects and back.
+- Records, `nil` and sum types, in rules and in files. Records and `nil` also in JSON, which has no form for sum types.
+  `DLRecord` takes them from Pharo objects and back.
 - Components, with types as parameters, inheritance, `.override`, and components inside components.
 - Rules with `<=` keep only the best facts. `choice-domain`, or `oneFactFor:`, keeps one fact for each key.
 - `.include`, `.once` and the preprocessor, without a C compiler. An `.include` reads only in the folders of the program and

@@ -1,7 +1,7 @@
 "
 I find the positions of the tuples of a table that have given values in some columns.
 
-I am a hash table made of three arrays of integers. #heads gives for a bucket the last position put in it, and #nexts gives for a position the one before it in the same bucket, so a reader meets the newest tuples first. #hashes keeps the hash of each position: it saves most comparisons of values. The position of a removed tuple keeps its place in the bucket, with a hash that no tuple has.
+I am a hash table made of three arrays of integers. #heads gives for a bucket the last position put in it, and #nexts gives for a position the one before it in the same bucket, so a reader meets the newest tuples first. #hashes keeps the hash of each position: it saves most comparisons of values. The position of a removed tuple gets a hash that no tuple has, and leaves its bucket, at once or when it is near the front.
 
 I know the tuples up to #covered. The index over all columns is brought up to date at each addition, since it tells whether a tuple is there already. The others are brought up to date between two rounds, by #catchUp.
 "
@@ -60,9 +60,13 @@ DLIndex >> distinctCount [
 
 { #category : 'private' }
 DLIndex >> forget: aPosition [
-	"The position is a hole now. It keeps its place in the bucket, with a hash that no key has."
+	"The position is a hole now, with a hash that no key has."
 
-	aPosition <= covered ifTrue: [ hashes at: aPosition put: 16rFFFFFFFF ]
+	| bucket |
+	aPosition <= covered ifFalse: [ ^ self ].
+	bucket := ((hashes at: aPosition) bitAnd: mask) + 1.
+	hashes at: aPosition put: 16rFFFFFFFF.
+	self takeHolesFrom: bucket
 ]
 
 { #category : 'private' }
@@ -252,11 +256,31 @@ DLIndex >> setTable: aTable columns: anArray [
 
 { #category : 'private' }
 DLIndex >> skip: aPosition [
-	"The position is a hole."
+	"The position is a hole. It goes into no bucket."
 
 	aPosition > nexts size ifTrue: [ self growTo: aPosition ].
 	covered := aPosition.
-	self forget: aPosition
+	hashes at: aPosition put: 16rFFFFFFFF
+]
+
+{ #category : 'private' }
+DLIndex >> takeHolesFrom: aBucket [
+	"A fact that comes and goes again and again leaves many holes, and every reader of the bucket would meet them. I look only at the first positions, because a bucket can be long. A hole that is deeper stays until most of those before it are gone. It keeps its own next position, for a reader that is there now."
+
+	| kept position |
+	kept := 0.
+	position := heads at: aBucket.
+	16 timesRepeat: [
+			| next |
+			position = 0 ifTrue: [ ^ self ].
+			next := nexts at: position.
+			(self isHole: position)
+				ifFalse: [ kept := position ]
+				ifTrue: [
+						kept = 0
+							ifTrue: [ heads at: aBucket put: next ]
+							ifFalse: [ nexts at: kept put: next ] ].
+			position := next ]
 ]
 
 { #category : 'private' }

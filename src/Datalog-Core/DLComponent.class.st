@@ -438,8 +438,8 @@ DLComponent >> runRound [
 								count > 0 ifTrue: [ growing addIfNotPresent: clause ].
 								(program relationNamed: clause head relationName) subsumption ifNil: [ made := made + count ] ] ] ].
 	self reduceRound: growing.
-	(growing isEmpty or: [ made <= program growthLimit ]) ifFalse: [
-		self stopGrowthOf: (growing collect: [ :each | each rule ]) removeDuplicates ]
+	(growing isEmpty or: [ made <= program growthLimit ]) ifFalse: [ self stopGrowthOf: growing ].
+	subsumptions do: [ :each | each isInACircle ifTrue: [ self stopCircleOf: each clauses ] ]
 ]
 
 { #category : 'computing' }
@@ -498,20 +498,37 @@ DLComponent >> spread [
 ]
 
 { #category : 'computing' }
-DLComponent >> stopGrowthOf: someRules [
+DLComponent >> stop: someClauses because: aString [
 
+	| rules |
+	rules := (someClauses collect: [ :each | each rule ]) removeDuplicates.
 	DLGrowthError new
-		rules: someRules;
+		rules: rules;
 		signal: (String streamContents: [ :stream |
 						 stream
 							 nextPutAll: 'Stopped after more than ';
 							 print: program growthLimit;
-							 nextPutAll:
-								 ' facts from rules that make new values from their own facts, and that may never end. If this program ends, give it a higher limit with growthLimit:. The rules:'.
-						 someRules do: [ :each |
+							 nextPutAll: aString;
+							 nextPutAll: ' If this program ends, give it a higher limit with growthLimit:. The rules:'.
+						 rules do: [ :each |
 								 stream
 									 space;
 									 print: each ] ])
+]
+
+{ #category : 'computing' }
+DLComponent >> stopCircleOf: someClauses [
+
+	self
+		stop: someClauses
+		because:
+		' facts were replaced through a rule with `<=`, most of them again and again. The condition may have a circle, and then this never ends.'
+]
+
+{ #category : 'computing' }
+DLComponent >> stopGrowthOf: someClauses [
+
+	self stop: someClauses because: ' facts from rules that make new values from their own facts, and that may never end.'
 ]
 
 { #category : 'updating' }

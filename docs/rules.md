@@ -187,8 +187,9 @@ For a rule written in Pharo, the error shows the rule in the place of the line. 
 
 ## A program that does not end
 
-Rules that only move values from fact to fact always end. A rule that computes a value and uses its own result
-may not. The value can also come from a [block](facts.md#a-block-that-computes-the-facts).
+Rules that only move values from fact to fact end, unless
+[a rule with `<=` goes in a circle](#facts-that-replace-each-other-in-a-circle). A rule that computes a value and
+uses its own result may not end. The value can also come from a [block](facts.md#a-block-that-computes-the-facts).
 
 ```
 number(0).
@@ -198,7 +199,7 @@ number(n + 1) :- number(n).
 When such rules have given 1,000,000 facts, the engine stops with a `DLGrowthError` that names them. The answers that were
 half done are forgotten, and the program can be used again.
 
-Only the facts of these rules count. Other rules can give any number of facts, because they end:
+Of the new facts, only those of these rules count. Other rules can give any number of facts, because they end:
 
 - the rules that only move values, such as the paths of a graph, or take [records](records.md) apart;
 - a rule that computes from complete relations only;
@@ -211,3 +212,18 @@ The engine cannot see for every rule that it ends. If yours does, and needs more
 ```smalltalk
 program growthLimit: 20000000
 ```
+
+### Facts that replace each other in a circle
+
+The condition of a rule with `<=` must be an order. Here 2 beats 1, 3 beats 2, and 1 beats 3:
+
+```
+beats(2, 1). beats(3, 2). beats(1, 3).
+p(1).
+p(y) :- p(x), beats(y, x).
+p(x) <= p(y) :- beats(y, x).
+```
+
+`p(2)` replaces `p(1)`, `p(3)` replaces `p(2)`, `p(1)` replaces `p(3)`, and so on. Soufflé does not end here. The engine
+stops with a `DLGrowthError` when more facts were replaced than the limit allows, and most of them more than once. With an
+order, a fact that was replaced never stays again, so a program such as the shortest ways can replace any number of facts.

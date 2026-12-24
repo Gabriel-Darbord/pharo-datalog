@@ -58,6 +58,31 @@ DLTableTest >> testAFactIsThereOnce [
 ]
 
 { #category : 'tests' }
+DLTableTest >> testATupleComesAndGoes [
+	"Its holes do not stay in the way: a look for it would take longer each time."
+
+	| index position met |
+	index := table indexOn: #( 1 ).
+	table add: #( 1 0 ).
+	1000 timesRepeat: [
+			table add: #( 1 2 ).
+			table catchUp.
+			table remove: #( 1 2 ) ].
+	self assert: table asArray equals: #( #( 1 0 ) ).
+	self assert: (index positionLike: #( 1 nil )) equals: 1.
+	{
+		index.
+		(table indexOn: #( 1 2 )) } do: [ :each |
+			met := 0.
+			each heads do: [ :head |
+					position := head.
+					[ position = 0 ] whileFalse: [
+							met := met + 1.
+							position := each nexts at: position ] ].
+			self assert: met equals: 1 ]
+]
+
+{ #category : 'tests' }
 DLTableTest >> testATupleIsACopy [
 
 	| given |
@@ -208,4 +233,39 @@ DLTableTest >> testTrimmedTableGrowsAgain [
 							 (each \\ 5) })
 				equals: each ].
 	self assert: (index positionLike: #( 0 3 )) equals: 298
+]
+
+{ #category : 'tests' }
+DLTableTest >> testTuplesComeAndGoByChance [
+	"The buckets of the second column are long: most holes are deep in them."
+
+	| random index expected |
+	random := Random seed: 5.
+	index := table indexOn: #( 2 ).
+	expected := Set new.
+	5000 timesRepeat: [
+			| tuple |
+			tuple := {
+				         (random nextInteger: 100).
+				         (random nextInteger: 4) }.
+			(random nextInteger: 5) > 2
+				ifTrue: [
+						table add: tuple.
+						expected add: tuple ]
+				ifFalse: [
+						table remove: tuple.
+						expected remove: tuple ifAbsent: [ ] ].
+			(random nextInteger: 10) = 1 ifTrue: [ table catchUp ] ].
+	table catchUp.
+	self assert: table asArray asSet equals: expected.
+	1 to: 4 do: [ :each |
+			| found position |
+			found := Set new.
+			position := index positionLike: {
+					            nil.
+					            each }.
+			[ position = 0 ] whileFalse: [
+					(table tupleAt: position) ifNotNil: [ :tuple | tuple second = each ifTrue: [ found add: tuple ] ].
+					position := index nexts at: position ].
+			self assert: found equals: (expected select: [ :tuple | tuple second = each ]) ]
 ]

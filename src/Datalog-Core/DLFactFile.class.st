@@ -55,15 +55,57 @@ DLFactFile >> delimiter: aString [
 	delimiter := aString
 ]
 
+{ #category : 'private' }
+DLFactFile >> endOfTextIn: aString after: aPosition [
+	"As in Souffle, a delimiter between square brackets belongs to the text. When a bracket has no other one, the text ends at the first delimiter."
+
+	| depth first |
+	depth := 0.
+	aPosition + 1 to: aString size do: [ :each |
+			| character |
+			(aString includesSubstring: delimiter at: each) ifTrue: [
+					depth = 0 ifTrue: [ ^ each - 1 ].
+					first ifNil: [ first := each - 1 ] ].
+			character := aString at: each.
+			character = $[ ifTrue: [ depth := depth + 1 ].
+			(character = $] and: [ depth > 0 ]) ifTrue: [ depth := depth - 1 ] ].
+	^ (depth = 0 or: [ first isNil ])
+		  ifTrue: [ aString size ]
+		  ifFalse: [ first ]
+]
+
 { #category : 'reading' }
 DLFactFile >> factIn: aString line: anInteger [
 
-	| parts |
+	| parts refusal |
 	relation arity = 0 ifTrue: [ ^ #(  ) ].
-	parts := self split: aString.
-	parts size < relation arity ifTrue: [ self refuse: aString line: anInteger ].
+	refusal := [ self refuse: aString line: anInteger ].
+	(self mayKeepCommasOf: aString) ifTrue: [ ^ self factWithCommasIn: aString ifNot: refusal ].
+	parts := aString splitOn: delimiter.
+	parts size < relation arity ifTrue: [ ^ refusal value ].
+	^ (1 to: relation arity) collect: [ :each | self valueOf: (parts at: each) kind: (relation kinds at: each) ifNot: refusal ]
+]
+
+{ #category : 'reading' }
+DLFactFile >> factWithCommasIn: aString ifNot: aBlock [
+	"A record says itself where it ends. After each value comes a delimiter, or the end of the line."
+
+	| line reader |
+	line := aString readStream.
+	reader := DLRecordReader for: self in: relation program.
 	^ (1 to: relation arity) collect: [ :each |
-		  self valueOf: (parts at: each) kind: (relation kinds at: each) ifNot: [ self refuse: aString line: anInteger ] ]
+			  | kind value |
+			  (each = 1 or: [ delimiter allSatisfy: [ :character | line peekFor: character ] ]) ifFalse: [ ^ aBlock value ].
+			  kind := relation kinds at: each.
+			  value := (self isRecord: kind)
+				           ifTrue: [ reader readFrom: line kind: kind ifNot: aBlock ]
+				           ifFalse: [
+				           self
+					           valueOf: (line next: (self endOfTextIn: aString after: line position) - line position)
+					           kind: kind
+					           ifNot: aBlock ].
+			  (line atEnd or: [ aString includesSubstring: delimiter at: line position + 1 ]) ifFalse: [ ^ aBlock value ].
+			  value ]
 ]
 
 { #category : 'accessing' }
@@ -84,6 +126,13 @@ DLFactFile >> isCompressed: aBoolean [
 DLFactFile >> isRecord: aKindOrNil [
 
 	^ aKindOrNil isNotNil and: [ (DLTypes primitives includes: aKindOrNil) not ]
+]
+
+{ #category : 'private' }
+DLFactFile >> mayKeepCommasOf: aString [
+	"Can a comma of the line belong to a value, although a comma stands between two values?"
+
+	^ (delimiter includes: $,) and: [ (aString includes: $[) or: [ relation kinds anySatisfy: [ :each | self isRecord: each ] ] ]
 ]
 
 { #category : 'private' }
@@ -142,27 +191,6 @@ DLFactFile >> setRelation: aRelation [
 	headers := false.
 	isCompressed := false.
 	patterns := Dictionary new
-]
-
-{ #category : 'private' }
-DLFactFile >> split: aString [
-	"A comma between two values of a record does not end the record."
-
-	| parts depth start |
-	((delimiter includes: $,) and: [ relation kinds anySatisfy: [ :each | self isRecord: each ] ]) ifFalse: [
-		^ aString splitOn: delimiter ].
-	parts := OrderedCollection new.
-	depth := 0.
-	start := 1.
-	aString withIndexDo: [ :each :index |
-			('[(' includes: each) ifTrue: [ depth := depth + 1 ].
-			('])' includes: each) ifTrue: [ depth := depth - 1 ].
-			(depth = 0 and: [ index >= start and: [ aString includesSubstring: delimiter at: index ] ]) ifTrue: [
-					parts add: (aString copyFrom: start to: index - 1).
-					start := index + delimiter size ] ].
-	^ parts
-		  add: (aString copyFrom: start to: aString size);
-		  yourself
 ]
 
 { #category : 'writing' }

@@ -4,6 +4,8 @@ I keep only the best facts of a relation, as its rules with `<=` say.
 The rules that give facts to the relation give them to me during a round. At the end of the round I refuse those that another fact dominates, new or not. The others go to the table, and take out the facts that they dominate. This is the order of Souffle, and it matters: two facts that dominate each other both go when they are there together, and only the second one when it comes later.
 
 A fact that went may have been used before by a rule. So I remember it with its round in #former, and #history has all the facts that ever were in the table. A proof reads it.
+
+When the condition of a rule is no order, facts can replace each other in a circle without end. Then the same facts come and go, and #isInACircle sees it in #former.
 "
 Class {
 	#name : 'DLSubsumption',
@@ -19,7 +21,8 @@ Class {
 		'history',
 		'wholePlans',
 		'refusalPlans',
-		'removalPlans'
+		'removalPlans',
+		'nextCount'
 	],
 	#category : 'Datalog-Core-Evaluation',
 	#package : 'Datalog-Core',
@@ -41,7 +44,8 @@ DLSubsumption >> beginAgain [
 
 	fresh reset.
 	former := OrderedCollection new.
-	history := nil
+	history := nil.
+	nextCount := program growthLimit
 ]
 
 { #category : 'accessing' }
@@ -76,6 +80,18 @@ DLSubsumption >> history [
 	"Every fact that was in the table, in the rounds in which they came."
 
 	^ history ifNil: [ history := self newHistory ]
+]
+
+{ #category : 'testing' }
+DLSubsumption >> isInACircle [
+	"Were more facts replaced than the limit of the program, and most of them more than once? With an order, a fact that was replaced never stays again, since a better one is there. To count the different facts takes time, so I do it again only when twice as many were replaced."
+
+	| different |
+	former size > nextCount ifFalse: [ ^ false ].
+	nextCount := former size * 2.
+	different := DLTable arity: relation arity.
+	former do: [ :each | different add: each value ].
+	^ different count * 2 < former size
 ]
 
 { #category : 'proofs' }
