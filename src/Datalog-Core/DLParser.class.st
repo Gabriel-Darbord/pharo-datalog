@@ -20,9 +20,9 @@ Class {
 	#instVars : [
 		'tokens',
 		'index',
-		'statements',
 		'levels',
-		'exclusions'
+		'exclusions',
+		'unit'
 	],
 	#category : 'Datalog-Core-Text',
 	#package : 'Datalog-Core',
@@ -53,19 +53,17 @@ DLParser class >> reservedWords [
 { #category : 'statements' }
 DLParser >> addDirective: aKind relationName: aString parameters: aDictionary place: aPlace [
 
-	| directive |
-	directive := DLDirective kind: aKind relationName: aString parameters: aDictionary.
-	directive place: aPlace.
-	statements add: [ :program | program addDirective: directive ]
+	unit addDirective: ((DLDirective kind: aKind relationName: aString parameters: aDictionary)
+			 place: aPlace;
+			 yourself)
 ]
 
 { #category : 'rules' }
 DLParser >> addFact: anAtom [
 
-	| rule |
-	rule := anAtom asRule.
-	rule place: anAtom place.
-	statements add: [ :program | program addFact: rule ]
+	unit addRule: (anAtom asRule
+			 place: anAtom place;
+			 yourself)
 ]
 
 { #category : 'terms' }
@@ -79,11 +77,9 @@ DLParser >> declareRelation: aString columns: someColumns words: someStrings at:
 
 	| files |
 	files := #( 'input' 'output' 'printsize' ).
-	statements add: [ :program |
-			program declare: ((DLRelation named: aString madeOf: someColumns in: program)
-					 qualifiers: (someStrings copyWithoutAll: files);
-					 place: aPlace;
-					 yourself) ].
+	unit addRelation: ((DLRelationDeclaration name: aString columns: someColumns qualifiers: (someStrings copyWithoutAll: files))
+			 place: aPlace;
+			 yourself).
 	someStrings do: [ :each |
 			(files includes: each) ifTrue: [
 					self
@@ -93,11 +89,11 @@ DLParser >> declareRelation: aString columns: someColumns words: someStrings at:
 						place: aPlace ] ]
 ]
 
-{ #category : 'private' }
+{ #category : 'types' }
 DLParser >> declareType: aDeclaration at: aToken [
 
 	aDeclaration place: aToken place.
-	statements add: [ :program | program addTypeDeclaration: aDeclaration ]
+	unit addType: aDeclaration
 ]
 
 { #category : 'types' }
@@ -319,6 +315,38 @@ DLParser >> parseComparison [
 	^ self placed: (DLComparison left: left operator: operator right: self parseTerm) at: start
 ]
 
+{ #category : 'components' }
+DLParser >> parseComponentAt: aToken [
+
+	| reference outer |
+	reference := self parseComponentReference.
+	outer := unit.
+	unit := self placed: (DLComponentDeclaration name: reference componentName parameters: reference arguments) at: aToken.
+	outer addComponent: unit.
+	[ (self skip: ':') or: [ self skip: ',' ] ] whileTrue: [ unit addBase: self parseComponentReference ].
+	self expect: '{'.
+	[
+		self skipAnnotations.
+		self skip: '}' ] whileFalse: [
+			self token isEnd ifTrue: [ self refuseTokenInsteadOf: '}' ].
+			self parseStatement ].
+	unit := outer
+]
+
+{ #category : 'components' }
+DLParser >> parseComponentReference [
+	"`Graph<symbol>`: a name, and names for the parameters."
+
+	| start name arguments |
+	start := self token.
+	name := self name.
+	arguments := #(  ).
+	(self skip: '<') ifTrue: [
+			arguments := self list: [ self name ].
+			self expect: '>' ].
+	^ self placed: (DLComponentReference componentName: name arguments: arguments asArray) at: start
+]
+
 { #category : 'bodies' }
 DLParser >> parseConjunction [
 
@@ -338,30 +366,32 @@ DLParser >> parseConstant [
 ]
 
 { #category : 'statements' }
-DLParser >> parseDirective: aName [
+DLParser >> parseDirective: aToken [
 
-	| parts |
-	parts := Dictionary newFromPairs:
-		         #( 'functor' 'functor in C++' 'comp' component 'init' component 'override' component 'lattice' lattice 'include'
-		            include 'once' include ).
-	parts at: aName ifPresent: [ :part | self refusePart: part ].
-	aName = 'decl' ifTrue: [ ^ self parseRelation ].
-	aName = 'type' ifTrue: [ ^ self parseType ].
-	aName = 'number_type' ifTrue: [
+	| name parts |
+	name := aToken value.
+	parts := Dictionary newFromPairs: #( 'functor' 'functor in C++' 'lattice' lattice 'include' include 'once' include ).
+	parts at: name ifPresent: [ :part | self refusePart: part ].
+	name = 'decl' ifTrue: [ ^ self parseRelation ].
+	name = 'type' ifTrue: [ ^ self parseType ].
+	name = 'comp' ifTrue: [ ^ self parseComponentAt: aToken ].
+	name = 'init' ifTrue: [ ^ self parseInstantiationAt: aToken ].
+	name = 'override' ifTrue: [ ^ self parseOverrideAt: aToken ].
+	name = 'number_type' ifTrue: [
 			^ self
 				  declareType: self name
 				  form: #subset
 				  names: #( 'number' )
 				  at: self token ].
-	aName = 'symbol_type' ifTrue: [
+	name = 'symbol_type' ifTrue: [
 			^ self
 				  declareType: self name
 				  form: #subset
 				  names: #( 'symbol' )
 				  at: self token ].
-	aName = 'pragma' ifTrue: [ ^ self parsePragma ].
-	aName = 'plan' ifTrue: [ self refuse: 'A plan must follow a rule' kind: #syntax at: self token ].
-	self parseUseOfFiles: aName asSymbol
+	name = 'pragma' ifTrue: [ ^ self parsePragma ].
+	name = 'plan' ifTrue: [ self refuse: 'A plan must follow a rule' kind: #syntax at: self token ].
+	self parseUseOfFiles: name asSymbol
 ]
 
 { #category : 'parsing' }
@@ -376,11 +406,20 @@ DLParser >> parseFieldsUntil: aString [
 	^ fields
 ]
 
+{ #category : 'components' }
+DLParser >> parseInstantiationAt: aToken [
+
+	| name |
+	name := self name.
+	self expect: '='.
+	unit addInstantiation: (self placed: (DLInstantiation name: name of: self parseComponentReference) at: aToken)
+]
+
 { #category : 'accessing' }
 DLParser >> parseInto: aProgram [
 
 	[ self token isEnd ] whileFalse: [ self parseStatement ].
-	statements do: [ :each | each value: aProgram ].
+	DLInstantiator add: unit to: aProgram.
 	exclusions do: [ :each | aProgram excludeFromInline: each ].
 	^ aProgram
 ]
@@ -422,6 +461,13 @@ DLParser >> parseLiteral [
 	^ self seesAtom
 		  ifTrue: [ self parseAtom ]
 		  ifFalse: [ self parseComparison ]
+]
+
+{ #category : 'components' }
+DLParser >> parseOverrideAt: aToken [
+
+	unit name ifNil: [ self refuse: 'An `.override` is in a component' kind: #syntax at: aToken ].
+	unit addOverridden: self name
 ]
 
 { #category : 'rules' }
@@ -566,7 +612,7 @@ DLParser >> parseRule [
 	rule
 		place: start place;
 		plan: self parsePlan.
-	statements add: [ :program | program addRule: rule ]
+	unit addRule: rule
 ]
 
 { #category : 'terms' }
@@ -586,7 +632,7 @@ DLParser >> parseStatement [
 
 	self skipAnnotations.
 	self token isEnd ifTrue: [ ^ self ].
-	self token isDirective ifTrue: [ ^ self parseDirective: self next value ].
+	self token isDirective ifTrue: [ ^ self parseDirective: self next ].
 	self parseRule
 ]
 
@@ -778,7 +824,7 @@ DLParser >> setTokens: someTokens [
 
 	tokens := someTokens.
 	index := 1.
-	statements := OrderedCollection new.
+	unit := DLComponentDeclaration new.
 	exclusions := OrderedCollection new.
 	levels := #( #( 'lor' ) #( 'lxor' ) #( 'land' ) #( 'bor' ) #( 'bxor' ) #( 'band' ) #( 'bshl' 'bshr' 'bshru' )
 	             #( '+' '-' ) #( '*' '/' '%' ) )

@@ -52,6 +52,11 @@ DLSouffleProgram class >> kinds [
 		  ('Name clash' -> #redefinition).
 		  ('Redefinition of the predefined type' -> #predefinedType).
 		  ('Redefinition of' -> #redefinition).
+		  ('Component ' -> #component).
+		  ('Referencing undefined component' -> #component).
+		  ('Invalid number of type parameters' -> #component).
+		  ('Invalid cycle in inheritance' -> #component).
+		  ('Override of' -> #component).
 		  ('Domains of equivalence' -> #equivalence).
 		  ('Equivalence relation' -> #equivalence).
 		  ('IO relation' -> #inline).

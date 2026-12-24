@@ -93,6 +93,12 @@ DLDirective >> sizeLimit [
 	^ (text isNotEmpty and: [ text isAllDigits ]) ifTrue: [ text asInteger ]
 ]
 
+{ #category : 'copying' }
+DLDirective >> takeNamesFrom: aRenaming [
+
+	relationName := aRenaming relation: relationName
+]
+
 { #category : 'testing' }
 DLDirective >> unsupportedPart [
 	"What I ask for and the engine does not have, in a word, or nil."

@@ -184,6 +184,6 @@ DLParserTest >> testUnknownWayToWrite [
 { #category : 'tests' }
 DLParserTest >> testUnsupportedWords [
 
-	self should: '.comp C { }' reportAt: { (#unsupported -> (1 @ 7)) }.
-	self should: '.functor f(a:number):number' reportAt: { (#unsupported -> (1 @ 10)) }
+	self should: '.functor f(a:number):number' reportAt: { (#unsupported -> (1 @ 10)) }.
+	self should: '.lattice L<> { }' reportAt: { (#unsupported -> (1 @ 10)) }
 ]

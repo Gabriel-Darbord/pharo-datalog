@@ -28,7 +28,8 @@ Class {
 		'directives',
 		'redeclared',
 		'openNames',
-		'records'
+		'records',
+		'componentDeclarations'
 	],
 	#category : 'Datalog-Core-Rules',
 	#package : 'Datalog-Core',
@@ -42,6 +43,12 @@ DLProgram class >> fromString: aString [
 	^ self new
 		  addString: aString;
 		  yourself
+]
+
+{ #category : 'types' }
+DLProgram >> addComponentDeclaration: aDeclaration [
+
+	componentDeclarations add: aDeclaration
 ]
 
 { #category : 'declaring' }
@@ -154,6 +161,13 @@ DLProgram >> clauses [
 DLProgram >> columnsFrom: someObjects [
 
 	^ someObjects collect: [ :each | DLColumn from: each ] as: Array
+]
+
+{ #category : 'types' }
+DLProgram >> componentDeclarations [
+	"The `.comp` of the texts read so far. Another text can make instances of them."
+
+	^ componentDeclarations
 ]
 
 { #category : 'accessing' }
@@ -325,6 +339,7 @@ DLProgram >> initialize [
 	relations := OrderedDictionary new.
 	rules := OrderedCollection new.
 	typeDeclarations := OrderedCollection new.
+	componentDeclarations := OrderedCollection new.
 	directives := OrderedCollection new.
 	redeclared := OrderedCollection new.
 	arithmetics := Dictionary new.

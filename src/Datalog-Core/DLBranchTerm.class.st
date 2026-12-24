@@ -40,6 +40,12 @@ DLBranchTerm >> tag [
 	^ tag
 ]
 
+{ #category : 'copying' }
+DLBranchTerm >> takeNamesFrom: aRenaming [
+
+	tag := aRenaming typeInRule: tag
+]
+
 { #category : 'printing' }
 DLBranchTerm >> writeOn: aStream [
 

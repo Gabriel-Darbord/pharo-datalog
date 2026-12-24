@@ -83,6 +83,13 @@ DLTypeDeclaration >> setName: aString form: aSymbol names: someStrings [
 	names := someStrings
 ]
 
+{ #category : 'copying' }
+DLTypeDeclaration >> takeNamesFrom: aRenaming [
+
+	name := aRenaming declaredType: name.
+	names := names collect: [ :each | aRenaming type: each ]
+]
+
 { #category : 'converting' }
 DLTypeDeclaration >> typeFrom: someTypes in: aDLTypes [
 	"Answer my type, for the types of my names."

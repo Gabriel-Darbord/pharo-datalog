@@ -38,6 +38,13 @@ DLRecordDeclaration >> setFields: someColumns [
 	fields := someColumns asArray
 ]
 
+{ #category : 'copying' }
+DLRecordDeclaration >> takeNamesFrom: aRenaming [
+
+	super takeNamesFrom: aRenaming.
+	fields := fields collect: [ :each | each renamedBy: aRenaming ]
+]
+
 { #category : 'converting' }
 DLRecordDeclaration >> typeFrom: someTypes in: aDLTypes [
 

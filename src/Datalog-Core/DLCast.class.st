@@ -44,6 +44,12 @@ DLCast >> setTerm: aTerm typeName: aString [
 	typeName := aString
 ]
 
+{ #category : 'copying' }
+DLCast >> takeNamesFrom: aRenaming [
+
+	typeName := aRenaming typeInRule: typeName
+]
+
 { #category : 'accessing' }
 DLCast >> term [
 

@@ -63,6 +63,15 @@ DLColumn >> printOn: aStream [
 				nextPutAll: typeName ]
 ]
 
+{ #category : 'copying' }
+DLColumn >> renamedBy: aRenaming [
+	"Answer a copy of me for an instance of a component."
+
+	^ (self class name: name typeName: (aRenaming type: typeName))
+		  place: (aRenaming place: place);
+		  yourself
+]
+
 { #category : 'initialization' }
 DLColumn >> setName: aString typeName: anotherString [
 

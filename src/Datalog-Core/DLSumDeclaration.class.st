@@ -38,6 +38,13 @@ DLSumDeclaration >> setBranches: someBranches [
 	branches := someBranches asArray
 ]
 
+{ #category : 'copying' }
+DLSumDeclaration >> takeNamesFrom: aRenaming [
+
+	super takeNamesFrom: aRenaming.
+	branches := branches collect: [ :each | each renamedBy: aRenaming ]
+]
+
 { #category : 'converting' }
 DLSumDeclaration >> typeFrom: someTypes in: aDLTypes [
 

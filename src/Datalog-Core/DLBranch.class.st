@@ -38,6 +38,13 @@ DLBranch >> setName: aString fields: someColumns [
 	fields := someColumns
 ]
 
+{ #category : 'copying' }
+DLBranch >> takeNamesFrom: aRenaming [
+
+	name := aRenaming declaredType: name.
+	fields := fields collect: [ :each | each renamedBy: aRenaming ]
+]
+
 { #category : 'printing' }
 DLBranch >> writeOn: aStream [
 

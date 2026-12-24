@@ -94,6 +94,12 @@ DLAtom >> setRelationName: aString arguments: someTerms [
 ]
 
 { #category : 'copying' }
+DLAtom >> takeNamesFrom: aRenaming [
+
+	relationName := aRenaming relation: relationName
+]
+
+{ #category : 'copying' }
 DLAtom >> withChildren: someNodes [
 
 	^ self copy setRelationName: relationName arguments: someNodes

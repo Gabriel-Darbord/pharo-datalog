@@ -185,6 +185,24 @@ DLNode >> printOn: aStream [
 ]
 
 { #category : 'copying' }
+DLNode >> renamedBy: aRenaming [
+	"Answer a copy of me for an instance of a component."
+
+	^ self transform: [ :each |
+			  each copy
+				  place: (aRenaming place: each place);
+				  takeNamesFrom: aRenaming;
+				  yourself ]
+]
+
+{ #category : 'copying' }
+DLNode >> takeNamesFrom: aRenaming [
+	"I am a new copy. Most kinds of nodes name nothing."
+
+	
+]
+
+{ #category : 'copying' }
 DLNode >> transform: aBlock [
 	"Answer a copy of me where each node is what the block answers for it, from the leaves up."
 
