@@ -1,0 +1,141 @@
+# Rules
+
+A program has relations, facts and rules. A relation has a name and columns. A fact is one row of a relation. A rule says
+which facts follow from others.
+
+## In Pharo
+
+```smalltalk
+| program parent ancestor |
+program := DLProgram new.
+parent := program relation: 'parent' columns: #( child parent ).
+ancestor := program relation: 'ancestor' columns: #( child ancestor ).
+parent addAll: #( #( 'Bart' 'Homer' ) #( 'Homer' 'Abe' ) ).
+
+program rule: [ :c :p | ancestor @ { c. p } if: parent @ { c. p } ].
+program rule: [ :c :p :a | ancestor @ { c. a } if: { parent @ { c. p }. ancestor @ { p. a } } ].
+ancestor asArray
+```
+
+- The arguments of the block are the variables of the rule.
+- `relation @ { … }` is an atom: the relation has a fact with these values. An argument is a variable, any object, or
+  something computed. `DLTerm any` stands for any value, as `_` does in a text.
+- After `if:` comes one condition, or a collection of conditions that must all be true.
+- The order of the rules and of the conditions does not matter. The engine chooses its own.
+
+| In Pharo | In a text | It is true when |
+| --- | --- | --- |
+| `(p @ { a }) not` | `!p(a)` | the fact is not there |
+| `(p @ { a }) \| (q @ { a })` | `(p(a) ; q(a))` | one of the two is true |
+| `a is: b`, `a isNot: b` | `a = b`, `a != b` | the values are equal, or different |
+| `a < b`, and `<=`, `>`, `>=` | the same | the values are in this order |
+| `a matches: 'x.*'` | `match("x.*", a)` | the whole text fits the regular expression |
+| `a includesText: 'x'` | `contains("x", a)` | the text has this part |
+| `a satisfies: [ :each \| … ]` | none | the block answers true |
+
+`=` between two terms is the usual Pharo message, and makes no condition. Write `is:`.
+
+## As text
+
+The syntax is the one of Soufflé. [Soufflé](souffle.md) says what is the same and what is not.
+
+```smalltalk
+| program |
+program := DLProgram fromString: '
+	.decl parent(child: symbol, parent: symbol)
+	.decl ancestor(child: symbol, ancestor: symbol)
+	parent("Bart", "Homer").
+	parent("Homer", "Abe").
+	ancestor(c, p) :- parent(c, p).
+	ancestor(c, a) :- parent(c, p), ancestor(p, a).'.
+(program relationNamed: 'ancestor') asArray
+```
+
+`addString:` adds a text to a program that is there already. So a program can have relations made in Pharo and rules in a
+text. In `.decl p(a, b)` the columns have no type, and take any object.
+
+A type is `number`, `unsigned`, `float`, `symbol` (a string), or one that the program declares. In Pharo, a column with a
+type is written `'age' -> 'number'`. With types, a mistake is found before anything is computed.
+
+## Negation
+
+```smalltalk
+| program |
+program := DLProgram fromString: '
+	.decl method(name)
+	.decl reached(name)
+	.decl unreached(name)
+	method("start"). method("old").
+	reached("start").
+	unreached(m) :- method(m), !reached(m).'.
+program ask: 'unreached(m)'
+```
+
+A relation that is denied is computed first, completely. So a relation cannot depend on its own negation, and `check` or
+the first question says so. Each variable of a negation needs a value from another condition.
+
+## Computed values
+
+| In Pharo | In a text |
+| --- | --- |
+| `a + b`, `-`, `*`, `/`, `\\`, `**` | `a + b`, `-`, `*`, `/`, `%`, `^` |
+| `a min: b`, `a max: b` | `min(a, b)`, `max(a, b)` |
+| `a , b` | `cat(a, b)` |
+| `a textSize`, `a copyFrom: 0 size: 3` | `strlen(a)`, `substr(a, 0, 3)` |
+| `a toNumber`, `a toFloat`, `a toText` | `to_number(a)`, `to_float(a)`, `to_string(a)` |
+| `a is: ((DLTerm from: 1) to: n)`: each number from 1 to before `n` | `a = range(1, n)` |
+| `a apply: [ :each \| … ]`, `a with: b apply: [ :x :y \| … ]` | none |
+
+- `/` between two integers gives an integer, rounded towards zero, and `\\` has the sign of its receiver. Both are as in
+  Soufflé, and not as in Pharo.
+- Integers have no limit. `program wordSize: 32` makes them wrap around as in Soufflé.
+- A block can take and give any object. It must answer the same thing each time for the same values, because the engine
+  asks when it wants and as often as it wants.
+- An error, such as a division by zero, is a `DLEvaluationError` that names the rule.
+
+## Aggregates
+
+```smalltalk
+| program |
+program := DLProgram fromString: '
+	.decl sale(shop: symbol, item: symbol, price: number)
+	.decl total(shop: symbol, sum: number)
+	sale("a", "apple", 2). sale("a", "pear", 3). sale("b", "fig", 2).
+	total(s, t) :- sale(s, _, _), t = sum p : { sale(s, _, p) }.'.
+program ask: 'total(s, t)'
+```
+
+There are `count`, `sum`, `min`, `max` and `mean`. In Pharo they are `DLAggregate count: { … }` and
+`DLAggregate sum: p over: { … }`, and so on. Without any solution, a count and a sum are 0. The others have no value, and
+the rule gives nothing.
+
+Two facts that differ only in a `_` count as two when the body is one atom: `count : { sale(s, _, _) }` is the number of
+sales. When the body is longer, or the atom has the same variable twice, a `_` only asks that there is a value. Soufflé
+does the same. Give the column a name to be sure.
+
+## Errors
+
+Mistakes are found before anything is computed, all at once. `program check` looks for them, and so does the first
+question. The error is a `DLProgramError`; its `problems` have a kind, a text and a place.
+
+| Mistake | What the error says |
+| --- | --- |
+| a variable without a value | `line 1, column 39: Nothing gives a value to x` |
+| a wrong number of arguments | `line 1, column 19: a has 1 columns, and here 2 arguments` |
+| a negation that depends on itself | `line 1, column 52: a depends on itself through a negation or an aggregate of a` |
+| types that do not fit | `line 1, column 31: x is used with types that exclude each other` |
+| a relation that is not there | `line 1, column 27: There is no relation c` |
+
+For a rule written in Pharo, the error shows the rule in the place of the line.
+
+## A program that does not end
+
+Rules that only move values from fact to fact always end. A rule that computes a value and uses its own result may not:
+
+```
+number(0).
+number(n + 1) :- number(n).
+```
+
+When such rules have given 1,000,000 facts, the engine stops with a `DLGrowthError` that names them. `growthLimit:`
+changes this number. The answers that were half done are forgotten, and the program can be used again.

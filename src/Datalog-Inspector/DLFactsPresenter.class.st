@@ -24,7 +24,7 @@ Class {
 DLFactsPresenter >> defaultLayout [
 
 	^ SpPanedLayout newTopToBottom
-		  positionOfSlider: 0.7;
+		  positionOfSlider: 0.5;
 		  add: facts;
 		  add: why;
 		  yourself

@@ -1,0 +1,20 @@
+SmalltalkCISpec {
+  #loading : [
+    SCIMetacelloLoadSpec {
+      #baseline : 'Datalog',
+      #directory : 'src',
+      #load : [ 'Tests' ],
+      #ignoreImage : true,
+      #onConflict : #useIncoming,
+      #onUpgrade : #useIncoming
+    }
+  ],
+  #testing : {
+    #packages : [
+      'Datalog-Tests',
+      'Datalog-Code-Tests',
+      'Datalog-Inspector-Tests',
+      'Datalog-Souffle-Tests'
+    ]
+  }
+}
