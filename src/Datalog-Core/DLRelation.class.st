@@ -1,0 +1,439 @@
+"
+I am a relation: a name, columns, and facts. A fact is an Array with a value for each column.
+
+	| program parent |
+	program := DLProgram new.
+	parent := program relation: 'parent' columns: #( child parent ).
+	parent add: #( 'Bart' 'Homer' ).
+	parent asArray
+
+Some of my facts are given, the others follow from rules. #given holds the first, and #table holds all of them. It is the same object when no rule gives me facts.
+
+I compare values with = and hash, as a Set does. An object that changes its hash while it is in me is lost in the same way: I still list it, but a rule that looks for it does not find it. `program refresh` puts everything in its place again.
+
+A fact that is added or removed after an answer was computed waits in #pending. The next question brings everything up to date.
+"
+Class {
+	#name : 'DLRelation',
+	#superclass : 'Object',
+	#instVars : [
+		'program',
+		'name',
+		'columns',
+		'qualifiers',
+		'place',
+		'given',
+		'table',
+		'view',
+		'pending',
+		'change',
+		'growth',
+		'component',
+		'sizeLimit'
+	],
+	#category : 'Datalog-Core-Relations',
+	#package : 'Datalog-Core',
+	#tag : 'Relations'
+}
+
+{ #category : 'instance creation' }
+DLRelation class >> named: aString columns: someColumns in: aProgram [
+
+	^ self new setProgram: aProgram name: aString asString columns: (someColumns collect: [ :each | DLColumn from: each ] as: Array)
+]
+
+{ #category : 'rules' }
+DLRelation >> @ someObjects [
+	"Answer an atom for a rule: variables, `DLTerm any`, and any other object for a value."
+
+	^ DLAtom relation: name arguments: someObjects
+]
+
+{ #category : 'facts' }
+DLRelation >> add: aFact [
+	"The fact is a collection with a value for each column."
+
+	| tuple |
+	tuple := self tupleFrom: aFact.
+	program isPrepared
+		ifTrue: [ pending at: tuple put: true ]
+		ifFalse: [ given add: tuple ].
+	^ aFact
+]
+
+{ #category : 'facts' }
+DLRelation >> addAll: someFacts [
+
+	someFacts do: [ :each | self add: each ].
+	^ someFacts
+]
+
+{ #category : 'accessing' }
+DLRelation >> arity [
+
+	^ columns size
+]
+
+{ #category : 'answers' }
+DLRelation >> asArray [
+	"Answer the facts, in no order that you can rely on."
+
+	self bringUpToDate.
+	^ table asArray
+]
+
+{ #category : 'evaluation' }
+DLRelation >> beginAgain [
+	"The first facts of the evaluation are the given ones."
+
+	table reset.
+	given do: [ :each | table add: each ].
+	growth beginAfter: 0
+]
+
+{ #category : 'answers' }
+DLRelation >> bringUpToDate [
+
+	program computeRelation: self
+]
+
+{ #category : 'planning' }
+DLRelation >> cardinality [
+	"The number of my facts now, without computing any."
+
+	^ table count
+]
+
+{ #category : 'evaluation' }
+DLRelation >> change [
+
+	^ change
+]
+
+{ #category : 'answers' }
+DLRelation >> collect: aBlock [
+
+	| answers |
+	answers := OrderedCollection new.
+	self do: [ :each | answers add: (aBlock value: each) ].
+	^ answers
+]
+
+{ #category : 'accessing' }
+DLRelation >> columns [
+
+	^ columns
+]
+
+{ #category : 'evaluation' }
+DLRelation >> compact [
+
+	table hasManyHoles ifTrue: [ table compact ].
+	given hasManyHoles ifTrue: [ given compact ]
+]
+
+{ #category : 'evaluation' }
+DLRelation >> component [
+
+	^ component
+]
+
+{ #category : 'evaluation' }
+DLRelation >> component: aComponent [
+	"Rules give me facts: keep them apart from the given ones."
+
+	component := aComponent.
+	self setTable: (DLTable arity: self arity)
+]
+
+{ #category : 'copying' }
+DLRelation >> copyIn: aProgram [
+	"Answer the same relation, with its given facts, for another program."
+
+	| copy |
+	copy := self copy.
+	copy setProgram: aProgram name: name columns: columns.
+	copy qualifiers: qualifiers.
+	self givenDo: [ :each | copy given add: each ].
+	^ copy
+]
+
+{ #category : 'answers' }
+DLRelation >> do: aBlock [
+	"Give each fact, in no order that you can rely on."
+
+	self bringUpToDate.
+	table do: aBlock
+]
+
+{ #category : 'evaluation' }
+DLRelation >> forgetAnswers [
+	"Keep only the given facts."
+
+	pending keysAndValuesDo: [ :tuple :isAdded |
+			isAdded
+				ifTrue: [ given add: tuple ]
+				ifFalse: [ given remove: tuple ] ].
+	pending removeAll.
+	component := nil.
+	self setTable: given
+]
+
+{ #category : 'evaluation' }
+DLRelation >> given [
+
+	^ given
+]
+
+{ #category : 'facts' }
+DLRelation >> givenDo: aBlock [
+	"The facts that were given, without those that only rules give."
+
+	given do: [ :each | (pending at: each ifAbsent: [ true ]) ifTrue: [ aBlock value: each ] ].
+	pending keysAndValuesDo: [ :tuple :isAdded | (isAdded and: [ (given includes: tuple) not ]) ifTrue: [ aBlock value: tuple ] ]
+]
+
+{ #category : 'evaluation' }
+DLRelation >> growth [
+
+	^ growth
+]
+
+{ #category : 'evaluation' }
+DLRelation >> hasPending [
+
+	^ pending isEmpty not
+]
+
+{ #category : 'answers' }
+DLRelation >> includes: aFact [
+
+	self bringUpToDate.
+	^ table includes: (self tupleFrom: aFact)
+]
+
+{ #category : 'testing' }
+DLRelation >> isDerived [
+	"Do rules give me facts?"
+
+	^ component isNotNil
+]
+
+{ #category : 'answers' }
+DLRelation >> isEmpty [
+
+	^ self size = 0
+]
+
+{ #category : 'testing' }
+DLRelation >> isEquivalence [
+
+	^ qualifiers includes: 'eqrel'
+]
+
+{ #category : 'planning' }
+DLRelation >> isReadyWith: someColumns [
+	"Can I be read when only these columns are known? Always: I have my facts."
+
+	^ true
+]
+
+{ #category : 'planning' }
+DLRelation >> matchesFor: someColumns [
+	"About how many facts have given values in the columns. While I am not computed, take me for a large relation."
+
+	^ (self isDerived and: [ component isComputed not ])
+		  ifTrue: [ 100000 raisedTo: 1.0 - (someColumns size / (self arity max: 1)) ]
+		  ifFalse: [ table matchesFor: someColumns ]
+]
+
+{ #category : 'accessing' }
+DLRelation >> name [
+
+	^ name
+]
+
+{ #category : 'accessing' }
+DLRelation >> place [
+
+	^ place
+]
+
+{ #category : 'accessing' }
+DLRelation >> place: aPlace [
+
+	place := aPlace
+]
+
+{ #category : 'printing' }
+DLRelation >> printOn: aStream [
+
+	aStream
+		nextPutAll: name;
+		nextPut: $(.
+	columns do: [ :each | aStream print: each ] separatedBy: [ aStream nextPutAll: ', ' ].
+	aStream nextPut: $)
+]
+
+{ #category : 'accessing' }
+DLRelation >> program [
+
+	^ program
+]
+
+{ #category : 'accessing' }
+DLRelation >> qualifiers [
+	"Words of the declaration, such as `eqrel` and `inline`."
+
+	^ qualifiers
+]
+
+{ #category : 'accessing' }
+DLRelation >> qualifiers: someStrings [
+
+	qualifiers := someStrings
+]
+
+{ #category : 'facts' }
+DLRelation >> remove: aFact [
+	"Take a given fact back. When a rule gives the fact too, it stays. It is no error when the fact was not given."
+
+	| tuple |
+	tuple := self tupleFrom: aFact.
+	program isPrepared
+		ifTrue: [ pending at: tuple put: false ]
+		ifFalse: [ given remove: tuple ].
+	^ aFact
+]
+
+{ #category : 'facts' }
+DLRelation >> removeAll: someFacts [
+
+	someFacts do: [ :each | self remove: each ].
+	^ someFacts
+]
+
+{ #category : 'initialization' }
+DLRelation >> setProgram: aProgram name: aString columns: someColumns [
+
+	program := aProgram.
+	name := aString.
+	columns := someColumns.
+	qualifiers := #(  ).
+	pending := Dictionary new.
+	given := DLTable arity: columns size.
+	self forgetAnswers
+]
+
+{ #category : 'evaluation' }
+DLRelation >> setTable: aTable [
+
+	table := aTable.
+	view := DLWholeView on: table.
+	growth := DLGrowth on: table.
+	change := DLChange of: self
+]
+
+{ #category : 'answers' }
+DLRelation >> size [
+
+	self bringUpToDate.
+	^ table count
+]
+
+{ #category : 'accessing' }
+DLRelation >> sizeLimit [
+	"The number of facts that is enough, or nil."
+
+	^ sizeLimit
+]
+
+{ #category : 'accessing' }
+DLRelation >> sizeLimit: anInteger [
+	"The rounds stop when I have so many facts. The answer is then a part of the whole one."
+
+	sizeLimit := anInteger.
+	program forgetAnswers
+]
+
+{ #category : 'planning' }
+DLRelation >> stepOn: aView known: someColumns keys: someExpressions [
+
+	someColumns size = self arity ifTrue: [
+			^ DLMember new
+				  view: aView;
+				  keys: someExpressions;
+				  yourself ].
+	someColumns ifEmpty: [
+			^ DLScan new
+				  view: aView;
+				  yourself ].
+	^ DLLookup new
+		  view: aView;
+		  index: (aView table indexOn: someColumns) keys: someExpressions;
+		  yourself
+]
+
+{ #category : 'planning' }
+DLRelation >> stepsOn: aViewOrNil known: someColumns keys: someExpressions once: aBoolean do: aBlock [
+	"Answer the step that finds my facts with these values in the known columns. The block completes each step made: there is one for each part of the view."
+
+	| steps |
+	steps := (aViewOrNil ifNil: [ view ]) parts collect: [ :part |
+			         | step |
+			         step := self stepOn: part known: someColumns keys: someExpressions.
+			         aBlock value: step.
+			         step ].
+	^ steps size = 1
+		  ifTrue: [ steps first ]
+		  ifFalse: [
+				  DLEither new
+					  steps: steps once: aBoolean;
+					  yourself ]
+]
+
+{ #category : 'evaluation' }
+DLRelation >> table [
+
+	^ table
+]
+
+{ #category : 'evaluation' }
+DLRelation >> takePending [
+	"Tell my change what was given and taken back since the last answer."
+
+	pending ifEmpty: [ ^ self ].
+	pending keysAndValuesDo: [ :tuple :isAdded |
+			self isDerived
+				ifFalse: [
+						isAdded
+							ifTrue: [ change add: tuple ]
+							ifFalse: [ change remove: tuple ] ]
+				ifTrue: [
+						isAdded
+							ifTrue: [ (given add: tuple) ifTrue: [ change arrived add: tuple ] ]
+							ifFalse: [ (given remove: tuple) ifTrue: [ change left add: tuple ] ] ] ].
+	pending removeAll.
+	table catchUp.
+	change catchUp
+]
+
+{ #category : 'facts' }
+DLRelation >> tupleFrom: aFact [
+	"A copy: what happens to the collection later does not change the fact."
+
+	| tuple |
+	(aFact isCollection and: [ aFact isString not and: [ aFact size = self arity ] ]) ifFalse: [
+			DLError signal: (String streamContents: [ :stream |
+						 stream
+							 print: aFact;
+							 nextPutAll: ' is not a fact of ';
+							 print: self;
+							 nextPutAll: ': it needs a collection of ';
+							 print: self arity;
+							 nextPutAll: ' values' ]) ].
+	tuple := Array withAll: aFact.
+	1 to: tuple size do: [ :each |
+	(tuple at: each) isFloat ifTrue: [ (tuple at: each) isNaN ifTrue: [ tuple at: each put: Float nan ] ] ].
+	^ tuple
+]
