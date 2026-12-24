@@ -60,10 +60,12 @@ DLComputedRelation >> from: someNames by: aBlock [
 	"The block has an argument for each named column, and answers the values of the others. Without a name, it answers all the facts."
 
 	| numbers |
-	numbers := someNames collect: [ :name |
-		           (1 to: columns size)
-			           detect: [ :each | (columns at: each) name = name asString ]
-			           ifNone: [ DLError signal: name , ' has no column ' , name asString ] ] as: Array.
+	numbers := someNames
+		           collect: [ :name |
+				           (1 to: columns size)
+					           detect: [ :each | (columns at: each) name = name asString ]
+					           ifNone: [ DLError signal: name , ' has no column ' , name asString ] ]
+		           as: Array.
 	ways add: (DLWay of: self from: numbers by: aBlock).
 	program forgetAnswers
 ]
@@ -82,6 +84,12 @@ DLComputedRelation >> initialize [
 
 	super initialize.
 	ways := OrderedCollection new
+]
+
+{ #category : 'testing' }
+DLComputedRelation >> isListable [
+
+	^ self isReadyWith: #(  )
 ]
 
 { #category : 'planning' }
@@ -103,13 +111,13 @@ DLComputedRelation >> needs [
 
 	^ String streamContents: [ :stream |
 			  stream nextPutAll: 'it is computed from '.
-			  ways do: [ :way |
-					  way columns
-						  do: [ :each | stream nextPutAll: (columns at: each) name ]
-						  separatedBy: [ stream nextPutAll: ' and ' ] ] separatedBy: [ stream nextPutAll: ', or from ' ] ]
+			  ways
+				  do: [ :way |
+				  way columns do: [ :each | stream nextPutAll: (columns at: each) name ] separatedBy: [ stream nextPutAll: ' and ' ] ]
+				  separatedBy: [ stream nextPutAll: ', or from ' ] ]
 ]
 
-{ #category : 'evaluation' }
+{ #category : 'private' }
 DLComputedRelation >> refresh [
 
 	ways do: [ :each | each forget ].
@@ -135,7 +143,9 @@ DLComputedRelation >> stepsOn: aViewOrNil known: someColumns keys: someExpressio
 
 	| step |
 	step := DLCompute new
-		        way: (self wayFor: someColumns ifNone: [ self error: 'The planner asked too early' ]) known: someColumns keys: someExpressions;
+		        way: (self wayFor: someColumns ifNone: [ self error: 'The planner asked too early' ])
+		        known: someColumns
+		        keys: someExpressions;
 		        yourself.
 	aBlock value: step.
 	^ step
@@ -147,6 +157,7 @@ DLComputedRelation >> wayFor: someColumns ifNone: aBlock [
 
 	| best |
 	ways do: [ :each |
-			((someColumns includesAll: each columns) and: [ best isNil or: [ each columns size > best columns size ] ]) ifTrue: [ best := each ] ].
+			((someColumns includesAll: each columns) and: [ best isNil or: [ each columns size > best columns size ] ]) ifTrue: [
+				best := each ] ].
 	^ best ifNil: aBlock
 ]

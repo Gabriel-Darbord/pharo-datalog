@@ -32,8 +32,8 @@ DLTypeLearner >> versionOf: aCall [
 	arguments := aCall arguments collect: [ :each | typing kindsOf: each ].
 	^ (aCall functor signaturesFor: arguments size)
 		  detect: [ :signature |
-			  (results includes: signature result) and: [
-				  (1 to: arguments size) allSatisfy: [ :index | (arguments at: index) includes: (signature argumentAt: index) ] ] ]
+				  (results includes: signature result) and: [
+					  (1 to: arguments size) allSatisfy: [ :index | (arguments at: index) includes: (signature argumentAt: index) ] ] ]
 		  ifNone: [ nil ]
 ]
 

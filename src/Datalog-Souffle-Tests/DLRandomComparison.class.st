@@ -59,10 +59,10 @@ DLRandomComparison >> compareSeed: anInteger [
 	place := self directoryOf: anInteger.
 	isRefused := (place / 'refused') exists.
 	program := [
-	           (DLProgram fromString: random text)
-		           wordSize: 32;
-		           compute;
-		           yourself ]
+		           (DLProgram fromString: random text)
+			           wordSize: 32;
+			           compute;
+			           yourself ]
 		           on: DLError
 		           do: [ nil ].
 	program isNil = isRefused ifFalse: [ ^ differences add: anInteger -> 'refused by one' ].

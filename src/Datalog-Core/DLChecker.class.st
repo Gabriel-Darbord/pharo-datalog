@@ -168,8 +168,11 @@ DLChecker >> checkHeadsOfFixed [
 	program rules do: [ :rule |
 			rule heads do: [ :head |
 					(program relationNamed: head relationName ifAbsent: [ nil ]) ifNotNil: [ :relation |
-						relation isFixed ifTrue: [
-							self report: #fixed text: 'No rule can give facts to ' , relation name , ', whose facts come from somewhere else' at: (self placed: head or: rule) ] ] ] ]
+							relation isFixed ifTrue: [
+									self
+										report: #fixed
+										text: 'No rule can give facts to ' , relation name , ', whose facts come from somewhere else'
+										at: (self placed: head or: rule) ] ] ] ]
 ]
 
 { #category : 'checking' }
@@ -195,13 +198,14 @@ DLChecker >> checkNamesIn: aClause nodes: someNodes literals: someLiterals known
 	witnesses := (someNodes flatCollect: [ :node | self witnessedAggregatesIn: node ]) flatCollect: [ :each |
 		             self namesIn: each known: known ].
 	known := self namesIn: someLiterals known: known , witnesses excluded: nil.
-	(someLiterals inject: true into: [ :isReady :each | (self checkReadinessOf: each in: aClause known: known) and: [ isReady ] ]) ifFalse: [ ^ self ].
+	(someLiterals inject: true into: [ :isReady :each | (self checkReadinessOf: each in: aClause known: known) and: [ isReady ] ])
+		ifFalse: [ ^ self ].
 	free := Set new.
 	someNodes do: [ :node |
 			node outerNodesDo: [ :each |
-				(each isVariable and: [ (known includes: each name) not and: [ (free includes: each name) not ] ]) ifTrue: [
-						free add: each name.
-						self reportFree: each in: aClause known: known ] ] ].
+					(each isVariable and: [ (known includes: each name) not and: [ (free includes: each name) not ] ]) ifTrue: [
+							free add: each name.
+							self reportFree: each in: aClause known: known ] ] ].
 	(someNodes flatCollect: [ :node | self aggregatesAtopOf: node ]) do: [ :each |
 			self
 				checkNamesIn: aClause
@@ -243,14 +247,11 @@ DLChecker >> checkReadinessOf: aLiteral in: aClause known: someNames [
 	atom isAtom ifFalse: [ ^ true ].
 	relation := program relationNamed: atom relationName ifAbsent: [ ^ true ].
 	known := (1 to: atom arity) select: [ :each |
-		         | argument |
-		         argument := (atom arguments at: each) withoutCast.
-		         argument isUnnamed not and: [ argument variableNames allSatisfy: [ :name | someNames includes: name ] ] ].
+			         | argument |
+			         argument := (atom arguments at: each) withoutCast.
+			         argument isUnnamed not and: [ argument variableNames allSatisfy: [ :name | someNames includes: name ] ] ].
 	(relation isReadyWith: known) ifTrue: [ ^ true ].
-	self
-		report: #notReady
-		text: relation name , ' misses a value here: ' , relation needs
-		at: (self placed: atom or: aClause).
+	self report: #notReady text: relation name , ' misses a value here: ' , relation needs at: (self placed: atom or: aClause).
 	^ false
 ]
 

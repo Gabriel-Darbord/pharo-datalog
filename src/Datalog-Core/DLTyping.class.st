@@ -86,11 +86,18 @@ DLTyping >> is: aNode ofKind: aKind [
 ]
 
 { #category : 'testing' }
+DLTyping >> isAboutAnyObject: anAtom [
+
+	| relation |
+	relation := program relationNamed: anAtom relationName ifAbsent: [ ^ false ].
+	^ relation needsTypes and: [ (self columnsOf: anAtom) anySatisfy: [ :each | each hasType not ] ]
+]
+
+{ #category : 'testing' }
 DLTyping >> isTyped [
 	"Does every column that the clause uses have a type?"
 
-	clause nodesDo: [ :each |
-		(each isAtom and: [ (self columnsOf: each) anySatisfy: [ :column | column hasType not ] ]) ifTrue: [ ^ false ] ].
+	clause nodesDo: [ :each | (each isAtom and: [ self isAboutAnyObject: each ]) ifTrue: [ ^ false ] ].
 	^ true
 ]
 

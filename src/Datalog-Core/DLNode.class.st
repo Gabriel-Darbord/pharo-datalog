@@ -17,6 +17,8 @@ Class {
 { #category : 'visiting' }
 DLNode >> accept: aVisitor [
 	"Call the message of the visitor for my kind of node. Most kinds have none."
+
+	
 ]
 
 { #category : 'enumerating' }

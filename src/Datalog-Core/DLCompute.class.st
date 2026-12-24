@@ -20,12 +20,13 @@ DLCompute >> run: aFrame [
 	| found |
 	found := false.
 	(self tuplesFor: aFrame) do: [ :tuple |
-			((tests allSatisfy: [ :each | (tuple at: each key) = (each value valueIn: aFrame) ]) and: [ self take: tuple into: aFrame ]) ifTrue: [
-					(next run: aFrame)
-						ifTrue: [
-								(once or: [ single ]) ifTrue: [ ^ true ].
-								found := true ]
-						ifFalse: [ single ifTrue: [ ^ false ] ] ] ].
+			((tests allSatisfy: [ :each | (tuple at: each key) = (each value valueIn: aFrame) ]) and: [ self take: tuple into: aFrame ])
+				ifTrue: [
+						(next run: aFrame)
+							ifTrue: [
+									(once or: [ single ]) ifTrue: [ ^ true ].
+									found := true ]
+							ifFalse: [ single ifTrue: [ ^ false ] ] ] ].
 	^ found
 ]
 
@@ -54,5 +55,6 @@ DLCompute >> way: aWay known: someColumns keys: someExpressions [
 	source := aWay.
 	keys := source columns collect: [ :each | someExpressions at: (someColumns indexOf: each) ].
 	tests := OrderedCollection new.
-	someColumns withIndexDo: [ :each :index | (source columns includes: each) ifFalse: [ tests add: each -> (someExpressions at: index) ] ]
+	someColumns withIndexDo: [ :each :index |
+		(source columns includes: each) ifFalse: [ tests add: each -> (someExpressions at: index) ] ]
 ]

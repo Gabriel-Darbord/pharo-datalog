@@ -72,11 +72,19 @@ DLSouffleTest class >> reportOn: aFile [
 
 	aFile ensureDelete.
 	aFile writeStreamDo: [ :stream |
-			stream << '# The tests of Souffle, one by one'; lf; lf.
-			stream << '`DLSouffleTest class >> reportOn:` writes this page. The programs are in [tests/souffle](../tests/souffle).'; lf.
-			stream << 'The word beside the programs that are left out is what they use and this engine does not have.'; lf; lf.
-		#( 'evaluation' 'semantic' ) do: [ :each |
-			self report: (DLSouffleProgram allIn: self directoryOrNil / each) of: each on: stream ] ]
+			stream
+				<< '# The tests of Souffle, one by one';
+				lf;
+				lf.
+			stream
+				<< '`DLSouffleTest class >> reportOn:` writes this page. The programs are in [tests/souffle](../tests/souffle).';
+				lf.
+			stream
+				<< 'The word beside the programs that are left out is what they use and this engine does not have.';
+				lf;
+				lf.
+			#( 'evaluation' 'semantic' ) do: [ :each |
+				self report: (DLSouffleProgram allIn: self directoryOrNil / each) of: each on: stream ] ]
 ]
 
 { #category : 'asserting' }

@@ -74,26 +74,36 @@ DLSouffleProgram class >> on: aDirectory [
 ]
 
 { #category : 'comparing' }
+DLSouffleProgram >> answerOf: aRelation [
+	"With the magic sets of Souffle, a relation is computed as the answer to a question."
+
+	| variables |
+	((self textIn: 'dl') includesSubstring: '.pragma "magic-transform"') ifFalse: [ ^ aRelation ].
+	variables := aRelation columns collect: [ :each | DLVariable named: each name asSymbol ].
+	^ (DLQuery to: program literal: aRelation @ variables names: (variables collect: [ :each | each name ])) answer
+]
+
+{ #category : 'comparing' }
 DLSouffleProgram >> compare [
 
 	self say: #same because: ''.
 	(directory / (directory basename , '.err')) exists ifFalse: [ ^ self say: #excluded because: 'no expected answer' ].
-	directory basename = 'magic_samegen' ifTrue: [ ^ self say: #excluded because: 'magic sets' ].
 	self hasCompressedFacts ifTrue: [ ^ self say: #excluded because: 'compressed file' ].
-	[ [
-		program := DLProgram new.
-		program
-			wordSize: 32;
-			addString: (self textIn: 'dl');
-			check.
-		self showOnTerminal.
-		self expectedProblems ifNotEmpty: [ :problems |
-			^ self say: #different because: 'nothing is refused, instead of ' , (self printedProblems: problems) ].
-		self readFacts.
-		self expectedFileProblem ifNotNil: [ program writeAnswersTo: FileSystem memory workingDirectory ].
-		self compareAnswers ]
-		on: DLFileError
-		do: [ :error | self compareFileError: error ] ]
+	[
+		[
+			program := DLProgram new.
+			program
+				wordSize: 32;
+				addString: (self textIn: 'dl');
+				check.
+			self showOnTerminal.
+			self expectedProblems ifNotEmpty: [ :problems |
+				^ self say: #different because: 'nothing is refused, instead of ' , (self printedProblems: problems) ].
+			self readFacts.
+			self expectedFileProblem ifNotNil: [ program writeAnswersTo: FileSystem memory workingDirectory ].
+			self compareAnswers ]
+			on: DLFileError
+			do: [ :error | self compareFileError: error ] ]
 		on: DLError
 		do: [ :error | self compareError: error ]
 ]
@@ -143,7 +153,7 @@ DLSouffleProgram >> compareAnswers [
 					names add: file basename.
 					file exists
 						ifFalse: [ self say: #different because: 'no file for ' , relation name ]
-						ifTrue: [ self compare: relation with: file directive: directive ] ] ].
+						ifTrue: [ self compare: (self answerOf: relation) with: file directive: directive ] ] ].
 	directory files do: [ :each |
 			(each extension = 'csv' and: [ (names includes: each basename) not ]) ifTrue: [
 				self say: #different because: 'no relation for ' , each basename ] ].
@@ -161,7 +171,8 @@ DLSouffleProgram >> compareError: anError [
 	found := (anError problems collect: [ :each | each kind -> (each place ifNotNil: [ :place | place line ]) ]) asSet.
 	expected := self expectedProblems.
 	"A cycle through a negation has one error in Souffle and one for each negation here."
-	((found collect: [ :each | each key ]) asArray = #( stratification ) and: [ expected isNotEmpty and: [ found includesAll: expected ] ]) ifTrue: [ found := expected ].
+	((found collect: [ :each | each key ]) asArray = #( stratification ) and: [
+		 expected isNotEmpty and: [ found includesAll: expected ] ]) ifTrue: [ found := expected ].
 	found = expected ifTrue: [ ^ self say: #refused because: (self printedProblems: found) ].
 	self say: #different because: (String streamContents: [ :stream |
 				 stream
@@ -215,9 +226,7 @@ DLSouffleProgram >> expectedFileProblem [
 	(text beginsWith: 'Cannot write to') ifTrue: [ ^ 'write' ].
 	(text beginsWith: 'Error loading ') ifFalse: [ ^ nil ].
 	^ (text substrings: ' ') third
-	  ->
-	  ((text includesSubstring: ' in line ') ifTrue: [
-		   ((text splitOn: ' in line ') last copyUpTo: $;) asInteger ])
+	  -> ((text includesSubstring: ' in line ') ifTrue: [ ((text splitOn: ' in line ') last copyUpTo: $;) asInteger ])
 ]
 
 { #category : 'comparing' }
@@ -231,7 +240,8 @@ DLSouffleProgram >> expectedProblems [
 			mark := kind = #stratification
 				        ifTrue: [ 'has cyclic' ]
 				        ifFalse: [ 'Error: ' ].
-			((line beginsWith: mark) and: [ (line includesSubstring: '<inlined_') not ]) ifTrue: [ problems add: kind -> (self lineIn: line) ] ].
+			((line beginsWith: mark) and: [ (line includesSubstring: '<inlined_') not ]) ifTrue: [
+				problems add: kind -> (self lineIn: line) ] ].
 	^ problems
 ]
 

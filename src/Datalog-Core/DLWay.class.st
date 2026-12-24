@@ -44,7 +44,10 @@ DLWay >> computeFor: aKey [
 
 	| found |
 	found := block valueWithArguments: aKey.
-	others isEmpty ifTrue: [ ^ found ifTrue: [ { (relation tupleFrom: aKey) } ] ifFalse: [ #(  ) ] ].
+	others isEmpty ifTrue: [
+			^ found
+				  ifTrue: [ { (relation tupleFrom: aKey) } ]
+				  ifFalse: [ #(  ) ] ].
 	^ (found
 		   collect: [ :each |
 				   relation tupleFrom: (self tupleOf: aKey with: (others size = 1

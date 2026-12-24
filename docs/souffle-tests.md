@@ -5,9 +5,9 @@ The word beside the programs that are left out is what they use and this engine 
 
 ## tests/evaluation
 
-- 118 programs give the same relations
+- 119 programs give the same relations
 - 0 programs are refused for the same reason
-- 37 programs are left out
+- 36 programs are left out
 - 0 programs give something else
 
 | Left out for | Programs |
@@ -15,7 +15,6 @@ The word beside the programs that are left out is what they use and this engine 
 | choice | `choice_advisor`, `choice_colourable`, `choice_highest_mark`, `choice_total_order` |
 | component | `comp-override1`, `comp-override2`, `comp-override3`, `components`, `components1`, `components2`, `components3`, `empty_relations`, `magic_components`, `magic_dfa`, `magic_dominance`, `magic_strategies` |
 | functor in C++ | `issue2508` |
-| magic sets | `magic_samegen` |
 | no expected answer | `math` |
 | preprocessor | `components_generic` |
 | record | `aliases`, `count`, `inline_nqueens`, `inline_records`, `magic_nqueens`, `magic_records4`, `magic_string_substr`, `rec_lists`, `rec_lists2`, `rec_underscore`, `subsumption`, `unpacking` |

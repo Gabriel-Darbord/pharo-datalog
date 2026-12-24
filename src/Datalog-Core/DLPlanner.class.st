@@ -19,6 +19,15 @@ Class {
 	#tag : 'Planning'
 }
 
+{ #category : 'accessing' }
+DLPlanner class >> namesUsedBy: aLiteral [
+	"The variables that have a value when the literal has its turn, or get one from it."
+
+	^ (aLiteral isEquality and: [ aLiteral right isAggregate ])
+		  ifTrue: [ aLiteral outerVariableNames , aLiteral right injected ]
+		  ifFalse: [ aLiteral outerVariableNames ]
+]
+
 { #category : 'instance creation' }
 DLPlanner class >> on: aProgram [
 
@@ -123,18 +132,9 @@ DLPlanner >> namesIn: someIndexes from: anIndex [
 	"The names that the literals use from this one on, and at the end."
 
 	| names |
-	names := needed asSet.
-	anIndex to: someIndexes size do: [ :each | names addAll: (self namesUsedBy: (literals at: (someIndexes at: each))) ].
+	names := Set withAll: needed.
+	anIndex to: someIndexes size do: [ :each | names addAll: (self class namesUsedBy: (literals at: (someIndexes at: each))) ].
 	^ names
-]
-
-{ #category : 'planning' }
-DLPlanner >> namesUsedBy: aLiteral [
-
-	| aggregate |
-	(aLiteral isEquality and: [ aLiteral right isAggregate ]) ifFalse: [ ^ aLiteral outerVariableNames ].
-	aggregate := aLiteral right.
-	^ aLiteral outerVariableNames , aggregate injected
 ]
 
 { #category : 'ordering' }
@@ -159,7 +159,7 @@ DLPlanner >> orderFrom: anIndexOrNil bound: someNames [
 	| remaining order bound |
 	remaining := (1 to: literals size) asOrderedCollection.
 	order := OrderedCollection new.
-	bound := someNames asSet.
+	bound := Set withAll: someNames.
 	anIndexOrNil ifNotNil: [
 			order add: (remaining remove: anIndexOrNil).
 			bound addAll: (literals at: anIndexOrNil) outerVariableNames ].
@@ -169,6 +169,15 @@ DLPlanner >> orderFrom: anIndexOrNil bound: someNames [
 			order add: (remaining remove: next).
 			bound addAll: (literals at: next) outerVariableNames ].
 	^ order
+]
+
+{ #category : 'planning' }
+DLPlanner >> orderOf: someLiterals known: someNames [
+	"Answer the numbers of the literals in the order that I choose."
+
+	literals := someLiterals.
+	needed := #(  ).
+	^ self orderFrom: nil bound: someNames
 ]
 
 { #category : 'planning' }
@@ -399,7 +408,7 @@ DLPlanner >> stepsFor: someLiterals views: someViews first: anIndexOrNil bound: 
 	needed := otherNames.
 	counted := literals anySatisfy: [ :each | each isEquality and: [ each right isCounter ] ].
 	order := self orderFrom: anIndexOrNil bound: someNames.
-	bound := someNames asSet.
+	bound := Set withAll: someNames.
 	steps := OrderedCollection new.
 	order withIndexDo: [ :literal :index |
 			steps add: (self stepFor: literal bound: bound later: (self namesIn: order from: index + 1)).

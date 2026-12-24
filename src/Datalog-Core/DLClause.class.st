@@ -26,6 +26,13 @@ DLClause >> children [
 	^ { head } , literals
 ]
 
+{ #category : 'testing' }
+DLClause >> hasCounter [
+
+	self nodesDo: [ :each | each isCounter ifTrue: [ ^ true ] ].
+	^ false
+]
+
 { #category : 'accessing' }
 DLClause >> head [
 

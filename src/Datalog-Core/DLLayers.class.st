@@ -59,7 +59,8 @@ DLLayers >> isRecursive: aClause [
 
 	| group |
 	group := self groupOf: aClause.
-	aClause parts do: [ :part | part nodesDo: [ :each | (each isAtom and: [ group includes: each relationName ]) ifTrue: [ ^ true ] ] ].
+	aClause parts do: [ :part |
+		part nodesDo: [ :each | (each isAtom and: [ group includes: each relationName ]) ifTrue: [ ^ true ] ] ].
 	^ false
 ]
 

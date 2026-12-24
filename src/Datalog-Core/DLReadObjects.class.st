@@ -57,7 +57,5 @@ DLReadObjects >> take: anObject into: aFrame [
 { #category : 'printing' }
 DLReadObjects >> way [
 
-	^ objectKey
-		  ifNil: [ 'read the objects of' ]
-		  ifNotNil: [ 'take the object of' ]
+	^ objectKey ifNil: [ 'read the objects of' ] ifNotNil: [ 'take the object of' ]
 ]

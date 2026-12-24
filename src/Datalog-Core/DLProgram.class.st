@@ -93,10 +93,40 @@ DLProgram >> addTypeDeclaration: aDeclaration [
 	^ typeDeclarations add: aDeclaration
 ]
 
+{ #category : 'evaluation' }
+DLProgram >> answering: aBlock [
+	"Bring everything up to date, and answer the value of the block. When it is stopped before its end, what is half done is forgotten."
+
+	self prepare.
+	^ [
+		  self update.
+		  aBlock value ] ifCurtailed: [ self forgetAnswers ]
+]
+
 { #category : 'accessing' }
 DLProgram >> arithmeticFor: aKindOrNil [
 
 	^ arithmetics at: (aKindOrNil ifNil: [ #any ]) ifAbsentPut: [ DLArithmetic for: aKindOrNil wordSize: wordSize ]
+]
+
+{ #category : 'questions' }
+DLProgram >> ask: aQuestion [
+	"Answer what makes the question true: the values of its variable, or an Array of values when there are several. Each answer is there once, in no order that you can rely on.
+
+	The question is a block whose arguments are the variables and that answers a literal, or a collection of literals that must all be true. Or it is a text:
+
+		program ask: [ :x | reaches @ { 'start'. x } ]
+		program ask: 'reaches(""start"", x)'
+
+	Only what the question needs is computed."
+
+	| query names |
+	query := DLQuery to: self ask: aQuestion.
+	names := query answer columns.
+	names ifEmpty: [ DLError signal: 'This question has no variable. Ask it with holds:' ].
+	^ names size = 1
+		  ifTrue: [ query answers collect: [ :each | each first ] ]
+		  ifFalse: [ query answers ]
 ]
 
 { #category : 'private' }
@@ -146,10 +176,9 @@ DLProgram >> computeRelation: aRelation [
 
 	self prepare.
 	(openNames includes: aRelation name) ifTrue: [
-		DLError signal: aRelation name , ' is inline, and its rules give no value to some of their variables: it can only be used in other rules' ].
-	[
-		self update.
-		aRelation component ifNotNil: [ :component | component compute ] ] ifCurtailed: [ self forgetAnswers ]
+			DLError signal:
+				aRelation name , ' is inline, and its rules give no value to some of their variables: it can only be used in other rules' ].
+	self answering: [ aRelation component ifNotNil: [ :component | component compute ] ]
 ]
 
 { #category : 'declaring' }
@@ -240,6 +269,22 @@ DLProgram >> excludeFromInline: aName [
 	(self relationNamed: aName ifAbsent: [ ^ self ]) addQualifier: 'no_inline'
 ]
 
+{ #category : 'explaining' }
+DLProgram >> explain [
+	"Answer a text with the plan: which relations are computed, in which order, and how each rule is evaluated. The order of the parts of a rule comes from the sizes of the relations, as they are now."
+
+	self prepare.
+	self update.
+	^ String streamContents: [ :stream | components do: [ :each | each explainOn: stream ] separatedBy: [ stream cr ] ]
+]
+
+{ #category : 'explaining' }
+DLProgram >> explain: aQuestion [
+	"Answer a text with the plan for the question, which is written as for `ask:`. A relation such as `reaches[1]` is the part of `reaches` for the values of its first column that are in `?reaches[1]`."
+
+	^ (DLQuery to: self ask: aQuestion) explain
+]
+
 { #category : 'evaluation' }
 DLProgram >> forgetAnswers [
 	"The rules are not what they were: the next question computes from nothing."
@@ -261,6 +306,13 @@ DLProgram >> growthLimit [
 DLProgram >> growthLimit: anInteger [
 
 	growthLimit := anInteger
+]
+
+{ #category : 'questions' }
+DLProgram >> holds: aQuestion [
+	"Is there an answer to the question? It is written as for `ask:`."
+
+	^ (DLQuery to: self ask: aQuestion) answers isNotEmpty
 ]
 
 { #category : 'initialization' }
@@ -286,6 +338,18 @@ DLProgram >> isPrepared [
 ]
 
 { #category : 'evaluation' }
+DLProgram >> layersOf: someClauses [
+
+	^ DLLayers of: someClauses in: self
+]
+
+{ #category : 'evaluation' }
+DLProgram >> openClauses [
+
+	^ self clauses select: [ :each | openNames includes: each head relationName ]
+]
+
+{ #category : 'evaluation' }
 DLProgram >> prepare [
 
 	| checker |
@@ -294,7 +358,7 @@ DLProgram >> prepare [
 	checker check.
 	openNames := checker openNames.
 	self directives: #limitsize do: [ :directive :relation | relation setSizeLimit: (directive parameterAt: 'n' ifAbsent: [ nil ]) ].
-	components := (DLLayers of: (checker typedClauses collect: [ :each | DLLowering lower: each in: self ]) in: self) components
+	components := (self layersOf: (checker typedClauses collect: [ :each | DLLowering lower: each in: self ])) components
 ]
 
 { #category : 'files' }
@@ -341,7 +405,11 @@ DLProgram >> relation: aName columns: someColumns [
 DLProgram >> relation: aName of: aCollectionOrBlock columns: someColumns [
 	"Answer a new relation with a fact for each object. A column is a name with a selector or a block, as `#size -> [ :each | each size ]`, or a name that is the selector too."
 
-	^ self addRelation: (DLObjectsRelation named: aName of: aCollectionOrBlock columns: someColumns in: self)
+	^ self addRelation: (DLObjectsRelation
+			   named: aName
+			   of: aCollectionOrBlock
+			   columns: someColumns
+			   in: self)
 ]
 
 { #category : 'declaring' }

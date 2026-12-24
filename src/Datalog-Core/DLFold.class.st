@@ -51,9 +51,9 @@ DLFold >> run: aFrame [
 
 	| value |
 	(cached and: [ fixed ]) ifFalse: [
-		end reset.
-		inner run: aFrame.
-		cached := true ].
+			end reset.
+			inner run: aFrame.
+			cached := true ].
 	accumulator hasResult ifFalse: [ ^ false ].
 	value := accumulator result.
 	known

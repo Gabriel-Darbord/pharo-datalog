@@ -35,10 +35,12 @@ DLObjectsRelation class >> named: aString of: aCollectionOrBlock columns: someCo
 
 	| pairs |
 	pairs := someColumns collect: [ :each |
-		         (each isKindOf: Association)
-			         ifTrue: [ each ]
-			         ifFalse: [ each -> each asSymbol ] ].
-	^ (self named: aString columns: (pairs collect: [ :each | each key ]) in: aProgram) setSource: aCollectionOrBlock getters: (pairs collect: [ :each | each value ] as: Array)
+			         (each isKindOf: Association)
+				         ifTrue: [ each ]
+				         ifFalse: [ each -> each asSymbol ] ].
+	^ (self named: aString columns: (pairs collect: [ :each | each key ]) in: aProgram)
+		  setSource: aCollectionOrBlock
+		  getters: (pairs collect: [ :each | each value ] as: Array)
 ]
 
 { #category : 'answers' }
@@ -65,7 +67,10 @@ DLObjectsRelation >> cardinality [
 { #category : 'copying' }
 DLObjectsRelation >> copyIn: aProgram [
 
-	^ (super copyIn: aProgram) setSource: source getters: getters; refresh; yourself
+	^ (super copyIn: aProgram)
+		  setSource: source getters: getters;
+		  refresh;
+		  yourself
 ]
 
 { #category : 'evaluation' }
@@ -118,7 +123,7 @@ DLObjectsRelation >> objects [
 				             ifFalse: [ found asSet ] ]
 ]
 
-{ #category : 'evaluation' }
+{ #category : 'private' }
 DLObjectsRelation >> refresh [
 
 	objects := nil.
@@ -140,7 +145,12 @@ DLObjectsRelation >> stepsOn: aViewOrNil known: someColumns keys: someExpression
 	| step |
 	(self canReadObjectsFor: someColumns) ifFalse: [
 			self fill.
-			^ super stepsOn: nil known: someColumns keys: someExpressions once: aBoolean do: aBlock ].
+			^ super
+				  stepsOn: nil
+				  known: someColumns
+				  keys: someExpressions
+				  once: aBoolean
+				  do: aBlock ].
 	step := DLReadObjects new
 		        relation: self known: someColumns keys: someExpressions;
 		        yourself.

@@ -80,13 +80,17 @@ DLParser >> declareRelation: aString columns: someColumns words: someStrings at:
 	| files |
 	files := #( 'input' 'output' 'printsize' ).
 	statements add: [ :program |
-		program declare: ((DLRelation named: aString madeOf: someColumns in: program)
-				 qualifiers: (someStrings copyWithoutAll: files);
-				 place: aPlace;
-				 yourself) ].
+			program declare: ((DLRelation named: aString madeOf: someColumns in: program)
+					 qualifiers: (someStrings copyWithoutAll: files);
+					 place: aPlace;
+					 yourself) ].
 	someStrings do: [ :each |
-		(files includes: each) ifTrue: [
-			self addDirective: each asSymbol relationName: aString parameters: Dictionary new place: aPlace ] ]
+			(files includes: each) ifTrue: [
+					self
+						addDirective: each asSymbol
+						relationName: aString
+						parameters: Dictionary new
+						place: aPlace ] ]
 ]
 
 { #category : 'types' }
@@ -436,6 +440,17 @@ DLParser >> parsePrimary [
 	(self sees: '$') ifFalse: [ self refuseTokenInsteadOf: 'a term' ].
 	(self tokenAfter: 1) isIdentifier ifTrue: [ self refusePart: 'sum type' ].
 	^ self placed: DLCounter new at: self next
+]
+
+{ #category : 'bodies' }
+DLParser >> parseQuestion [
+	"The body of a rule, alone."
+
+	| body |
+	body := self parseBody.
+	self skip: '.'.
+	self token isEnd ifFalse: [ self refuseTokenInsteadOf: 'the end of the question' ].
+	^ body
 ]
 
 { #category : 'relations' }

@@ -84,13 +84,13 @@ DLFactFile >> readFrom: aStream [
 DLFactFile >> refuse: aString line: anInteger [
 
 	(DLFileError relationNamed: relation name line: anInteger) signal: (String streamContents: [ :stream |
-			 stream
-				 nextPutAll: 'Line ';
-				 print: anInteger;
-				 nextPutAll: ' is not a fact of ';
-				 print: relation;
-				 nextPutAll: ': ';
-				 nextPutAll: aString ])
+				 stream
+					 nextPutAll: 'Line ';
+					 print: anInteger;
+					 nextPutAll: ' is not a fact of ';
+					 print: relation;
+					 nextPutAll: ': ';
+					 nextPutAll: aString ])
 ]
 
 { #category : 'initialization' }

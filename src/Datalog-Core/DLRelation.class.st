@@ -180,6 +180,13 @@ DLRelation >> do: aBlock [
 	table do: aBlock
 ]
 
+{ #category : 'planning' }
+DLRelation >> expectedSize [
+	"What the planner takes for my size as long as I am not computed: I may be large."
+
+	^ 100000
+]
+
 { #category : 'evaluation' }
 DLRelation >> forgetAnswers [
 	"Keep only the given facts."
@@ -211,6 +218,16 @@ DLRelation >> givenDo: aBlock [
 
 	given do: [ :each | (pending at: each ifAbsent: [ true ]) ifTrue: [ aBlock value: each ] ].
 	pending keysAndValuesDo: [ :tuple :isAdded | (isAdded and: [ (given includes: tuple) not ]) ifTrue: [ aBlock value: tuple ] ]
+]
+
+{ #category : 'copying' }
+DLRelation >> givenIn: aProgram named: aString [
+	"Answer a relation with only my given facts, which it shares with me."
+
+	| copy |
+	copy := DLRelation named: aString madeOf: columns in: aProgram.
+	copy shareTable: given.
+	^ copy
 ]
 
 { #category : 'evaluation' }
@@ -265,6 +282,13 @@ DLRelation >> isInline [
 	^ (qualifiers includes: 'inline') and: [ (qualifiers includes: 'no_inline') not ]
 ]
 
+{ #category : 'testing' }
+DLRelation >> isListable [
+	"Can I give all my facts without being asked for a value?"
+
+	^ true
+]
+
 { #category : 'planning' }
 DLRelation >> isReadyWith: someColumns [
 	"Can I be read when only these columns are known? Always: I have my facts."
@@ -281,10 +305,10 @@ DLRelation >> kinds [
 
 { #category : 'planning' }
 DLRelation >> matchesFor: someColumns [
-	"About how many facts have given values in the columns. While I am not computed, take me for a large relation."
+	"About how many facts have given values in the columns."
 
 	^ (self isDerived and: [ component isComputed not ])
-		  ifTrue: [ 100000 raisedTo: 1.0 - (someColumns size / (self arity max: 1)) ]
+		  ifTrue: [ self expectedSize raisedTo: 1.0 - (someColumns size / (self arity max: 1)) ]
 		  ifFalse: [ table matchesFor: someColumns ]
 ]
 
@@ -292,6 +316,13 @@ DLRelation >> matchesFor: someColumns [
 DLRelation >> name [
 
 	^ name
+]
+
+{ #category : 'testing' }
+DLRelation >> needsTypes [
+	"Is a column without a type one that takes any object, so that nothing can be said about types?"
+
+	^ true
 ]
 
 { #category : 'accessing' }
@@ -403,6 +434,13 @@ DLRelation >> setTable: aTable [
 	view := DLWholeView on: table.
 	growth := DLGrowth on: table.
 	change := DLChange of: self
+]
+
+{ #category : 'evaluation' }
+DLRelation >> shareTable: aTable [
+
+	given := aTable.
+	self setTable: aTable
 ]
 
 { #category : 'accessing' }

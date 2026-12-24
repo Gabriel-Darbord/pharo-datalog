@@ -95,6 +95,49 @@ DLComponent >> evaluate [
 	self spread
 ]
 
+{ #category : 'explaining' }
+DLComponent >> explain: aClause on: aStream [
+
+	aStream
+		tab;
+		print: aClause;
+		cr
+]
+
+{ #category : 'explaining' }
+DLComponent >> explainOn: aStream [
+	"Write my relations, and for each clause the steps of its plan."
+
+	self plan.
+	relations do: [ :each | each printOn: aStream ] separatedBy: [ aStream nextPutAll: ', ' ].
+	self isRecursive ifTrue: [ aStream nextPutAll: ': round after round, until nothing is new' ].
+	aStream cr.
+	basePlans do: [ :each |
+			self explain: each clause on: aStream.
+			self explainSteps: each steps on: aStream ].
+	loopPlans do: [ :pair |
+			| each |
+			each := pair value.
+			self explain: each clause on: aStream.
+			aStream
+				tab: 2;
+				nextPutAll: 'with the news of ';
+				print: each steps first literal;
+				nextPut: $:;
+				cr.
+			self explainSteps: each steps allButFirst on: aStream ]
+]
+
+{ #category : 'explaining' }
+DLComponent >> explainSteps: someSteps on: aStream [
+
+	someSteps allButLast do: [ :each |
+			aStream
+				tab: 2;
+				print: each;
+				cr ]
+]
+
 { #category : 'computing' }
 DLComponent >> hasEnough [
 
@@ -152,12 +195,8 @@ DLComponent >> mustBeginAgain [
 	"An aggregate over a relation that changed can take back any fact. A counter gives other numbers when only a part is computed again. A limit of size keeps the facts that came first."
 
 	^ (relations anySatisfy: [ :each | each sizeLimit isNotNil ]) or: [
-			  (self aggregatedRelations anySatisfy: [ :each | each change isEffective ]) or: [
-					  clauses anySatisfy: [ :clause |
-							  | found |
-							  found := false.
-							  clause nodesDo: [ :each | each isCounter ifTrue: [ found := true ] ].
-							  found ] ] ]
+		  (self aggregatedRelations anySatisfy: [ :each | each change isEffective ]) or: [
+			  clauses anySatisfy: [ :each | each hasCounter ] ] ]
 ]
 
 { #category : 'accessing' }

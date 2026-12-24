@@ -99,9 +99,7 @@ DLTypeConstraints >> initialize [
 DLTypeConstraints >> keep: aNode underAny: someTypes [
 
 	constraints add: [
-		self set: aNode to: ((self typesOf: aNode)
-				 ifNil: [ someTypes asSet ]
-				 ifNotNil: [ self typesOf: aNode underAny: someTypes ]) ]
+		self set: aNode to: ((self typesOf: aNode) ifNil: [ someTypes asSet ] ifNotNil: [ self typesOf: aNode underAny: someTypes ]) ]
 ]
 
 { #category : 'demanding' }

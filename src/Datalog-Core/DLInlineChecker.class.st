@@ -61,10 +61,12 @@ DLInlineChecker >> checkCounters [
 DLInlineChecker >> checkCycles [
 
 	| layers |
-	layers := DLLayers of: ((program rules flatCollect: [ :each | each clauses ]) select: [ :each | self isInline: each head ]) in: program.
+	layers := DLLayers
+		          of: ((program rules flatCollect: [ :each | each clauses ]) select: [ :each | self isInline: each head ])
+		          in: program.
 	layers groups do: [ :group |
-		(layers clauses anySatisfy: [ :each | (group includes: each head relationName) and: [ layers isRecursive: each ] ]) ifTrue: [
-			self say: (', ' join: group) , ' depends on itself' at: (program relationNamed: group sorted first) ] ]
+			(layers clauses anySatisfy: [ :each | (group includes: each head relationName) and: [ layers isRecursive: each ] ]) ifTrue: [
+				self say: (', ' join: group) , ' depends on itself' at: (program relationNamed: group sorted first) ] ]
 ]
 
 { #category : 'checking' }
