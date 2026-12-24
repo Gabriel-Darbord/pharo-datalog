@@ -123,10 +123,22 @@ DLQuery >> prepare [
 	super prepare
 ]
 
+{ #category : 'accessing' }
+DLQuery >> records [
+
+	^ outer records
+]
+
 { #category : 'declaring' }
 DLQuery >> relationNamed: aName ifAbsent: aBlock [
 
 	^ relations at: aName asString ifAbsent: [ outer relationNamed: aName ifAbsent: aBlock ]
+]
+
+{ #category : 'accessing' }
+DLQuery >> round [
+
+	^ outer round
 ]
 
 { #category : 'initialization' }

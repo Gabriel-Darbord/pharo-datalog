@@ -3,6 +3,8 @@
 A value in a fact can be any object. Answers are then the objects themselves, not a text about them. Two values are the
 same when `=` and `hash` say so, as in a `Set`.
 
+A value can also be made of other values: see [Records and sum types](records.md).
+
 There are four ways to give facts. The first is `add:` and `addAll:`, on a relation made with `relation:columns:`. The
 others are below.
 
@@ -69,7 +71,8 @@ A program written for Soufflé can read its facts from files and write its answe
 - `program readFactsFrom: aDirectory` reads `sends.facts` for `.input sends`.
 - `program writeAnswersTo: aDirectory` writes `reaches.csv` for `.output reaches`.
 
-A line is a fact, with a tab between the values. The directives take `filename`, `delimiter` and `headers`.
+A line is a fact, with a tab between the values. The directives take `filename`, `delimiter` and `headers`. With
+`IO=jsonfile` the file is in JSON. A file compressed with gzip is read as it is, and `compress=true` writes one.
 
 ## Objects that change
 

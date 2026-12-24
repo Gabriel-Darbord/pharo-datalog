@@ -1,0 +1,21 @@
+nil	*global_alloc@global_obj[0]	8
+nil	*global_alloc@global_obj[0].?/0	4
+[<<main-context>>, nil]	*stack_alloc@main[i32* %retval]	4
+[<<main-context>>, nil]	*stack_alloc@main[%struct.obj** %a]	8
+[<<main-context>>, nil]	*stack_alloc@main[%struct.obj** %b]	8
+[<<main-context>>, nil]	*stack_alloc@main[%struct.obj** %c]	8
+[<<main-context>>, nil]	*stack_alloc@main[%struct.obj** %d]	8
+[<<main-context>>, nil]	*heap_alloc@fun1[i8* %call]	8
+[<<main-context>>, nil]	*heap_alloc@fun2[i8* %call]	8
+[<<main-context>>, nil]	*heap_alloc@fun1[i8* %call][0]	1
+[<<main-context>>, nil]	*heap_alloc@fun2[i8* %call][0]	1
+[<<main-context>>, nil]	*typed_heap_alloc@fun1[%struct.obj* %call]	8
+[<<main-context>>, nil]	*typed_heap_alloc@fun2[%struct.obj* %call]	8
+[<<main-context>>, nil]	*typed_heap_alloc@fun1[%struct.obj* %call][0]	8
+[<<main-context>>, nil]	*typed_heap_alloc@fun2[%struct.obj* %call][0]	8
+[<<main-context>>, nil]	*typed_heap_alloc@fun1[%struct.obj* %call][0].?/0	4
+[<<main-context>>, nil]	*typed_heap_alloc@fun2[%struct.obj* %call][0].?/0	4
+[</tmp/points-to_malloc-context.O0.bc>:fun1:2, nil]	*stack_alloc@id[%struct.obj** %x.addr]	8
+[</tmp/points-to_malloc-context.O0.bc>:fun2:2, nil]	*stack_alloc@id[%struct.obj** %x.addr]	8
+[</tmp/points-to_malloc-context.O0.bc>:fun3:0, nil]	*stack_alloc@id[%struct.obj** %x.addr]	8
+[</tmp/points-to_malloc-context.O0.bc>:fun4:0, nil]	*stack_alloc@id[%struct.obj** %x.addr]	8

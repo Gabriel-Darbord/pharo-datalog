@@ -31,7 +31,7 @@ jobs:
         id: changes
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          UNTESTED: '^([^/]*\.md|docs/.*|tests/souffle/README\.md|tests/souffle/SOUFFLE-UPL\.txt|LICENSE|\.gitignore)$'
+          UNTESTED: '^([^/]*\.md|docs/.*|tests/souffle/README\.md|tests/souffle/SOUFFLE-UPL\.txt|tests/cclyzerpp/README\.md|tests/cclyzerpp/LICENSE|LICENSE|\.gitignore)$'
         run: |
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo 'pharo=true' >> "$GITHUB_OUTPUT"

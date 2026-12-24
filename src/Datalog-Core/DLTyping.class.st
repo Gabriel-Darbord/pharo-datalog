@@ -21,6 +21,15 @@ Class {
 }
 
 { #category : 'instance creation' }
+DLTyping class >> constrain: aClause in: aProgram [
+	"Only the types that the places of the terms leave, without what they teach."
+
+	^ (self new setProgram: aProgram clause: aClause)
+		  constrain;
+		  yourself
+]
+
+{ #category : 'instance creation' }
 DLTyping class >> of: aClause in: aProgram [
 
 	^ (self new setProgram: aProgram clause: aClause)
@@ -54,6 +63,13 @@ DLTyping >> columnsOf: anAtom [
 		  ifFalse: [ #(  ) ]
 ]
 
+{ #category : 'computing' }
+DLTyping >> constrain [
+
+	constraints := DLTypeConstraints on: self.
+	constraints solve: clause
+]
+
 { #category : 'accessing' }
 DLTyping >> holds: aValue as: aKind [
 	"Is the value small enough for the word size of the program?"
@@ -68,8 +84,7 @@ DLTyping >> infer [
 	self isTyped ifFalse: [ ^ self ].
 	[
 		before := known copy.
-		constraints := DLTypeConstraints on: self.
-		constraints solve: clause.
+		self constrain.
 		self send: (DLTypeLearner on: self).
 		before = known ] whileFalse.
 	self send: (DLTypeChecker on: self).
@@ -137,6 +152,13 @@ DLTyping >> numericRoots [
 ]
 
 { #category : 'accessing' }
+DLTyping >> onlyTypeOf: aNode [
+	"The type that is left when all others are out, or nil."
+
+	^ (self typesOf: aNode) ifNotNil: [ :types | types size = 1 ifTrue: [ types anyOne ] ]
+]
+
+{ #category : 'accessing' }
 DLTyping >> problems [
 
 	^ problems
@@ -180,6 +202,12 @@ DLTyping >> signatureOf: aNode [
 DLTyping >> typeNamed: aString [
 
 	^ program types typeNamed: aString
+]
+
+{ #category : 'accessing' }
+DLTyping >> typeWithBranch: aString [
+
+	^ program types typeWithBranch: aString
 ]
 
 { #category : 'accessing' }

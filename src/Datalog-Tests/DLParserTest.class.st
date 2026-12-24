@@ -90,6 +90,26 @@ unreached(m) :- method(m), !reaches("start", m).'.
 ]
 
 { #category : 'tests' }
+DLParserTest >> testFloatsWithoutDigits [
+	"A NaN is different from itself, but a relation has it once."
+
+	program addString: '.decl a(x: symbol, y: float)
+a("inf", to_float("inf")). a("-inf", to_float("-Infinity")). a("nan", to_float("NaN")). a("nan", 0.0 / 0.0).
+.decl b(x: symbol, y: symbol)
+b(x, y) :- a(x, v), a(y, w), v != w.
+.decl c(x: symbol)
+c(x) :- a(x, v), a(x, w), v = w.
+.decl d(x: symbol)
+d(to_string(v)) :- a(_, v).'.
+	self assert: (program relationNamed: 'a') size equals: 3.
+	self
+		assert: 'b'
+		gives: #( #( inf '-inf' ) #( inf nan ) #( '-inf' inf ) #( '-inf' nan ) #( nan inf ) #( nan '-inf' ) #( nan nan ) ).
+	self assert: 'c' gives: #( #( inf ) #( '-inf' ) #( nan ) ).
+	self assert: 'd' gives: #( #( inf ) #( '-inf' ) #( nan ) )
+]
+
+{ #category : 'tests' }
 DLParserTest >> testPlaceOfAProblem [
 
 	self
@@ -184,7 +204,6 @@ DLParserTest >> testUnknownWayToWrite [
 { #category : 'tests' }
 DLParserTest >> testUnsupportedWords [
 
-	self should: '.type p = [ a:number ]' reportAt: { (#unsupported -> (1 @ 11)) }.
-	self should: '.comp C { }' reportAt: { (#unsupported -> (1 @ 7)) }.
-	self should: '.functor f(a:number):number' reportAt: { (#unsupported -> (1 @ 10)) }
+	self should: '.functor f(a:number):number' reportAt: { (#unsupported -> (1 @ 10)) }.
+	self should: '.lattice L<> { }' reportAt: { (#unsupported -> (1 @ 10)) }
 ]

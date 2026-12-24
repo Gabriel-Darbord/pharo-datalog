@@ -44,6 +44,12 @@ DLComparison >> isAboutText [
 ]
 
 { #category : 'testing' }
+DLComparison >> isComparison [
+
+	^ true
+]
+
+{ #category : 'testing' }
 DLComparison >> isEquality [
 
 	^ operator = '='
@@ -59,12 +65,6 @@ DLComparison >> isOrder [
 DLComparison >> kind [
 
 	^ kind
-]
-
-{ #category : 'accessing' }
-DLComparison >> kind: aSymbolOrNil [
-
-	kind := aSymbolOrNil
 ]
 
 { #category : 'accessing' }
@@ -101,6 +101,12 @@ DLComparison >> setLeft: aTerm operator: aString right: anotherTerm [
 	left := aTerm.
 	operator := aString.
 	right := anotherTerm
+]
+
+{ #category : 'typing' }
+DLComparison >> typedAs: aSymbol [
+
+	kind := aSymbol
 ]
 
 { #category : 'copying' }

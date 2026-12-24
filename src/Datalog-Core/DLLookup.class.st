@@ -24,14 +24,13 @@ DLLookup >> index: anIndex keys: someExpressions [
 ]
 
 { #category : 'evaluating' }
-DLLookup >> matches: aTupleOrNil [
+DLLookup >> matches: aPosition in: someStores [
 
 	| indexed |
-	aTupleOrNil ifNil: [ ^ false ].
 	indexed := index columns.
 	1 to: indexed size do: [ :each |
 			| one other |
-			one := aTupleOrNil at: (indexed at: each).
+			one := (someStores at: (indexed at: each)) at: aPosition.
 			other := key at: each.
 			(one == other or: [ one = other ]) ifFalse: [ ^ false ] ].
 	^ true
@@ -40,27 +39,26 @@ DLLookup >> matches: aTupleOrNil [
 { #category : 'evaluating' }
 DLLookup >> run: aFrame [
 
-	| hash position hashes nexts tuples first last found |
+	| hash position hashes nexts stores first last found |
 	1 to: keys size do: [ :each | key at: each put: ((keys at: each) valueIn: aFrame) ].
 	hash := index hashOfKey: key.
 	position := index heads at: (hash bitAnd: index mask) + 1.
 	position = 0 ifTrue: [ ^ false ].
 	hashes := index hashes.
 	nexts := index nexts.
-	tuples := view table tuples.
+	stores := view table stores.
 	first := view first.
 	last := view last.
 	found := false.
 	[ position < first ] whileFalse: [
-			((hashes at: position) = hash and: [ position <= last ]) ifTrue: [
-					| tuple |
-					tuple := tuples at: position.
-					((self matches: tuple) and: [ self take: tuple into: aFrame ]) ifTrue: [
-							(next run: aFrame)
-								ifTrue: [
-										(once or: [ single ]) ifTrue: [ ^ true ].
-										found := true ]
-								ifFalse: [ single ifTrue: [ ^ false ] ] ] ].
+			((hashes at: position) = hash and: [
+				 position <= last and: [ (self matches: position in: stores) and: [ self take: position from: stores into: aFrame ] ] ])
+				ifTrue: [
+						(next run: aFrame)
+							ifTrue: [
+									(once or: [ single ]) ifTrue: [ ^ true ].
+									found := true ]
+							ifFalse: [ single ifTrue: [ ^ false ] ] ].
 			position := nexts at: position ].
 	^ found
 ]

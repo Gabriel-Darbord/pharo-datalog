@@ -10,7 +10,8 @@ Class {
 		'program',
 		'literals',
 		'names',
-		'excluded'
+		'excluded',
+		'opened'
 	],
 	#category : 'Datalog-Core-Analysis',
 	#package : 'Datalog-Core',
@@ -45,21 +46,19 @@ DLGrounding >> compute [
 
 	| count |
 	[
-		count := names size.
+		count := names size + opened size.
 		literals do: [ :each |
 				each isAtom ifTrue: [ self groundAtom: each ].
 				each isEquality ifTrue: [
 						self ground: each left from: each right.
 						self ground: each right from: each left ] ].
-		names size > count ] whileTrue
+		names size + opened size > count ] whileTrue
 ]
 
 { #category : 'computing' }
 DLGrounding >> ground: aTerm from: anotherTerm [
 
-	| target |
-	target := aTerm withoutCast.
-	(target isVariable and: [ self grounds: anotherTerm ]) ifTrue: [ names add: target name ]
+	(self grounds: anotherTerm) ifTrue: [ self open: aTerm ]
 ]
 
 { #category : 'computing' }
@@ -68,7 +67,7 @@ DLGrounding >> groundAtom: anAtom [
 	| relation |
 	relation := program relationNamed: anAtom relationName ifAbsent: [ nil ].
 	(relation isNil or: [ relation isReadyWith: ((1 to: anAtom arity) select: [ :each | self grounds: (anAtom arguments at: each) ]) ])
-		ifTrue: [ anAtom arguments do: [ :each | each withoutCast isVariable ifTrue: [ names add: each withoutCast name ] ] ]
+		ifTrue: [ anAtom arguments do: [ :each | self open: each ] ]
 ]
 
 { #category : 'testing' }
@@ -76,8 +75,9 @@ DLGrounding >> grounds: aTerm [
 	"Is the value of the term known? The one of an aggregate always is, whatever its body says."
 
 	aTerm isAggregate ifTrue: [ ^ aTerm ~~ excluded ].
-	aTerm isUnnamed ifTrue: [ ^ false ].
+	(aTerm isUnnamed or: [ aTerm isIteration ]) ifTrue: [ ^ false ].
 	aTerm isVariable ifTrue: [ ^ names includes: aTerm name ].
+	(aTerm isRecord and: [ opened includes: aTerm ]) ifTrue: [ ^ true ].
 	^ aTerm children allSatisfy: [ :each | self grounds: each ]
 ]
 
@@ -88,11 +88,24 @@ DLGrounding >> names [
 	^ names
 ]
 
+{ #category : 'private' }
+DLGrounding >> open: aTerm [
+	"The value of the term is known. A record gives a value to each of its variables, and to those of the records in it."
+
+	| target |
+	target := aTerm withoutCast.
+	target isVariable ifTrue: [ ^ names add: target name ].
+	target isRecord ifFalse: [ ^ self ].
+	opened add: target.
+	target arguments do: [ :each | self open: each ]
+]
+
 { #category : 'initialization' }
 DLGrounding >> setProgram: aProgram literals: someLiterals known: someNames excluded: anAggregateOrNil [
 
 	program := aProgram.
 	literals := someLiterals.
 	names := someNames asSet.
+	opened := IdentitySet new.
 	excluded := anAggregateOrNil
 ]

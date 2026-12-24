@@ -10,6 +10,22 @@ Class {
 }
 
 { #category : 'tests' }
+DLProofTest >> assertProofsByQuestionsOf: aRandomProgram [
+	"Ask for the proof of each fact when nothing is computed."
+
+	| checker facts |
+	program := DLProgram fromString: aRandomProgram text.
+	checker := DLProofChecker for: program.
+	facts := program relations flatCollect: [ :relation | relation asArray collect: [ :fact | relation -> fact ] ].
+	facts do: [ :each |
+			| proof |
+			program forgetAnswers.
+			proof := each key why: each value.
+			self assert: proof fact equals: each value.
+			self assert: (checker accepts: proof) ]
+]
+
+{ #category : 'tests' }
 DLProofTest >> assertProofsOf: aProgram [
 
 	| checker |
@@ -165,20 +181,29 @@ DLProofTest >> testEveryAnswerOfRandomPrograms [
 ]
 
 { #category : 'tests' }
+DLProofTest >> testEveryAnswerOfRichPrograms [
+	"Records, sum types, components, and facts that a better one replaced later."
+
+	1 to: 1000 do: [ :each | self assertProofsOf: (DLProgram fromString: (DLRandomRichProgram seed: each) text) ]
+]
+
+{ #category : 'tests' }
+DLProofTest >> testEveryAnswerWithChoice [
+
+	1 to: 300 do: [ :each | self assertProofsOf: (DLProgram fromString: (DLRandomRichProgram choiceSeed: each) text) ]
+]
+
+{ #category : 'tests' }
 DLProofTest >> testEveryAnswerWithItsOwnQuestion [
 	"A proof for a question is made from the parts of the relations that the question needs, when the program has not computed them."
 
-	1 to: 300 do: [ :seed |
-			| checker facts |
-			program := DLProgram fromString: (DLRandomProgram seed: seed) text.
-			checker := DLProofChecker for: program.
-			facts := program relations flatCollect: [ :relation | relation asArray collect: [ :fact | relation -> fact ] ].
-			facts do: [ :each |
-					| proof |
-					program forgetAnswers.
-					proof := each key why: each value.
-					self assert: proof fact equals: each value.
-					self assert: (checker accepts: proof) ] ]
+	1 to: 300 do: [ :seed | self assertProofsByQuestionsOf: (DLRandomProgram seed: seed) ]
+]
+
+{ #category : 'tests' }
+DLProofTest >> testEveryRichAnswerWithItsOwnQuestion [
+
+	1 to: 150 do: [ :seed | self assertProofsByQuestionsOf: (DLRandomRichProgram seed: seed) ]
 ]
 
 { #category : 'tests' }

@@ -1,0 +1,10 @@
+nil	nil
+[<<exit_context>>, nil]	<<exit_context>>#nil
+[<<main-context>>, nil]	<<main-context>>#nil
+[<<startup-context>>, nil]	<<startup-context>>#nil
+[</tmp/points-to_malloc-context.O0.bc>:fun1:0, nil]	</tmp/points-to_malloc-context.O0.bc>:fun1:0#nil
+[</tmp/points-to_malloc-context.O0.bc>:fun1:2, nil]	</tmp/points-to_malloc-context.O0.bc>:fun1:2#nil
+[</tmp/points-to_malloc-context.O0.bc>:fun2:0, nil]	</tmp/points-to_malloc-context.O0.bc>:fun2:0#nil
+[</tmp/points-to_malloc-context.O0.bc>:fun2:2, nil]	</tmp/points-to_malloc-context.O0.bc>:fun2:2#nil
+[</tmp/points-to_malloc-context.O0.bc>:fun3:0, nil]	</tmp/points-to_malloc-context.O0.bc>:fun3:0#nil
+[</tmp/points-to_malloc-context.O0.bc>:fun4:0, nil]	</tmp/points-to_malloc-context.O0.bc>:fun4:0#nil

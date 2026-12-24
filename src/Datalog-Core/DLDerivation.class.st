@@ -57,7 +57,7 @@ DLDerivation >> setClause: aClause program: aProgram [
 			         each isAtom ifTrue: [
 					         | relation |
 					         relation := aProgram relationNamed: each relationName.
-					         (own includes: relation) ifTrue: [ DLView on: relation table ] ] ].
+					         (own includes: relation) ifTrue: [ DLView on: relation history ] ] ].
 	planner := DLPlanner on: aProgram.
 	end := DLKeep new.
 	end scope: planner scope.

@@ -35,6 +35,10 @@ about objects. A fact that is no answer has no proof, and the error says so.
 - What a rule compares, denies or counts is a condition. It is shown and not proven, because it is about all the facts of a
   relation: to believe `!reaches("a", "b")` is to believe that the rules find everything.
 
+- With [`<=`](rules.md#only-the-best-facts) or [a choice](rules.md#one-fact-for-each-key), only a fact that stayed has a
+  proof. The proof can use a fact that went away later, because the answer was made from it.
+- In an instance of a [component](components.md), the rule has the names of the instance.
+
 ## With code
 
 A `DLProof` is a tree of objects: `relation`, `fact`, `rule`, `values`, `premises` and `conditions`. The proof is a picture

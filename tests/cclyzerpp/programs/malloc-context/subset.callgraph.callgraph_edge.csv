@@ -1,0 +1,18 @@
+nil	</tmp/points-to_malloc-context.O0.bc>:llvm.dbg.declare	[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:main:6
+nil	</tmp/points-to_malloc-context.O0.bc>:llvm.dbg.declare	[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:main:9
+nil	</tmp/points-to_malloc-context.O0.bc>:llvm.dbg.declare	[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:main:12
+nil	</tmp/points-to_malloc-context.O0.bc>:llvm.dbg.declare	[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:main:15
+nil	</tmp/points-to_malloc-context.O0.bc>:llvm.dbg.declare	[</tmp/points-to_malloc-context.O0.bc>:fun1:2, nil]	</tmp/points-to_malloc-context.O0.bc>:id:2
+nil	</tmp/points-to_malloc-context.O0.bc>:llvm.dbg.declare	[</tmp/points-to_malloc-context.O0.bc>:fun2:2, nil]	</tmp/points-to_malloc-context.O0.bc>:id:2
+nil	</tmp/points-to_malloc-context.O0.bc>:llvm.dbg.declare	[</tmp/points-to_malloc-context.O0.bc>:fun3:0, nil]	</tmp/points-to_malloc-context.O0.bc>:id:2
+nil	</tmp/points-to_malloc-context.O0.bc>:llvm.dbg.declare	[</tmp/points-to_malloc-context.O0.bc>:fun4:0, nil]	</tmp/points-to_malloc-context.O0.bc>:id:2
+[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:fun1	[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:main:7
+[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:fun2	[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:main:10
+[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:fun3	[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:main:13
+[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:fun4	[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:main:16
+[</tmp/points-to_malloc-context.O0.bc>:fun1:0, nil]	</tmp/points-to_malloc-context.O0.bc>:malloc	[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:fun1:0
+[</tmp/points-to_malloc-context.O0.bc>:fun1:2, nil]	</tmp/points-to_malloc-context.O0.bc>:id	[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:fun1:2
+[</tmp/points-to_malloc-context.O0.bc>:fun2:0, nil]	</tmp/points-to_malloc-context.O0.bc>:malloc	[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:fun2:0
+[</tmp/points-to_malloc-context.O0.bc>:fun2:2, nil]	</tmp/points-to_malloc-context.O0.bc>:id	[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:fun2:2
+[</tmp/points-to_malloc-context.O0.bc>:fun3:0, nil]	</tmp/points-to_malloc-context.O0.bc>:id	[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:fun3:0
+[</tmp/points-to_malloc-context.O0.bc>:fun4:0, nil]	</tmp/points-to_malloc-context.O0.bc>:id	[<<main-context>>, nil]	</tmp/points-to_malloc-context.O0.bc>:fun4:0

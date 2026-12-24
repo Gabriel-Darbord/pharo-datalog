@@ -1,5 +1,5 @@
 "
-I compare two values with `<`, `<=`, `>` or `>=`.
+I compare two values with `<`, `<=`, `>` or `>=`, and two floats also with `!=`.
 "
 Class {
 	#name : 'DLCompare',

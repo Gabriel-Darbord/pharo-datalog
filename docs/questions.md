@@ -63,4 +63,4 @@ reaches[1](from:symbol, to:symbol): round after round, until nothing is new
 
 The engine makes an index for each group of columns that a plan looks up. It chooses the order of the parts of a rule from
 the sizes of the relations at that moment, so the plan of a small program can change when facts are added. You do not have
-to order anything yourself. The line `.plan` of Soufflé is read, and has no effect.
+to order anything yourself. The line `.plan` of Soufflé is checked, and has no effect.

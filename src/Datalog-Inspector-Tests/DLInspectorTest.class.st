@@ -80,6 +80,30 @@ DLInspectorTest >> testProof [
 ]
 
 { #category : 'tests' }
+DLInspectorTest >> testRecordsAndInstances [
+	"The panes name an instance and write a record as the program does."
+
+	| shapes pane |
+	program := DLProgram fromString: '
+.type Shape = Circle { r: number } | Square { side: number }
+.comp Kept<T> {
+.decl best(shape: T, cost: number)
+best(x, a) <= best(x, b) :- b < a.
+}
+.init k = Kept<Shape>
+k.best($Circle(1), 5). k.best($Square(2), 7). k.best($Circle(1), 3).
+'.
+	program compute.
+	self assert: (self rowsOf: (program inspectionRelations: builder)) equals: #( #( 'k.best' 'shape, cost' '2' ) ).
+	self assert: (program inspectionRules: builder) text equals: 'k.best(x, a) <= k.best(x, b) :- b < a.'.
+	shapes := program relationNamed: 'k.best'.
+	pane := shapes inspectionFacts: builder.
+	self assertCollection: (self rowsOf: pane facts) hasSameElements: #( #( '$Circle(1)' '3' ) #( '$Square(2)' '7' ) ).
+	pane explain: shapes asArray first.
+	self assert: (pane why text endsWith: ': given')
+]
+
+{ #category : 'tests' }
 DLInspectorTest >> testRelations [
 	"Nothing is computed to show them."
 

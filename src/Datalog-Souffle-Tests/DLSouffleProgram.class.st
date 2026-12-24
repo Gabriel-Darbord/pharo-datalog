@@ -40,6 +40,11 @@ DLSouffleProgram class >> kinds [
 	^ {
 		  ('Unable to stratify' -> #stratification).
 		  ('Undefined relation' -> #undefinedRelation).
+		  ('Attribute ' -> #undefinedColumn).
+		  ('Subsumpti' -> #subsumption).
+		  ('Relation "' -> #subsumption).
+		  ('Unexpected rules' -> #delta).
+		  ('Unexpected facts' -> #delta).
 		  ('Mismatching arity of relation' -> #arity).
 		  ('Underscore in head' -> #unnamedInHead).
 		  ('Underscore in' -> #unnamed).
@@ -52,15 +57,22 @@ DLSouffleProgram class >> kinds [
 		  ('Name clash' -> #redefinition).
 		  ('Redefinition of the predefined type' -> #predefinedType).
 		  ('Redefinition of' -> #redefinition).
+		  ('Component ' -> #component).
+		  ('Referencing undefined component' -> #component).
+		  ('Invalid number of type parameters' -> #component).
+		  ('Invalid cycle in inheritance' -> #component).
+		  ('Override of' -> #component).
 		  ('Domains of equivalence' -> #equivalence).
 		  ('Equivalence relation' -> #equivalence).
 		  ('IO relation' -> #inline).
 		  ('Cannot inline' -> #inline).
 		  ('Witness problem' -> #witness).
-		  ('Ungrounded variable' -> #ungrounded).
+		  ('Ungrounded' -> #ungrounded).
 		  ('Infinite descent' -> #circularType).
 		  ('Union type' -> #mixedUnion).
 		  ('Subset type' -> #subsetOfUnion).
+		  ('Branch argument' -> #type).
+		  ('Branch ' -> #branch).
 		  ('Invalid execution order' -> #plan).
 		  ('execution plan' -> #plan).
 		  ('Ignored execution plan' -> #plan).
@@ -83,12 +95,20 @@ DLSouffleProgram >> answerOf: aRelation [
 	^ (DLQuery to: program literal: aRelation @ variables names: (variables collect: [ :each | each name ])) answer
 ]
 
+{ #category : 'private' }
+DLSouffleProgram >> beginningOfPlaceFor: aKind [
+	"Most errors say the line themselves. For some, the lines after them say it, and there can be several."
+
+	aKind = #stratification ifTrue: [ ^ 'has cyclic' ].
+	aKind = #branch ifTrue: [ ^ 'Branch ' ].
+	^ 'Error: '
+]
+
 { #category : 'comparing' }
 DLSouffleProgram >> compare [
 
 	self say: #same because: ''.
 	(directory / (directory basename , '.err')) exists ifFalse: [ ^ self say: #excluded because: 'no expected answer' ].
-	self hasCompressedFacts ifTrue: [ ^ self say: #excluded because: 'compressed file' ].
 	[
 		[
 			program := DLProgram new.
@@ -149,13 +169,13 @@ DLSouffleProgram >> compareAnswers [
 	program directives: #output do: [ :directive :relation |
 			directive isForTerminal ifFalse: [
 					| file |
-					file := directory / (directive fileNameOr: relation name , '.csv') basename.
+					file := self expectedFileFor: relation directive: directive.
 					names add: file basename.
 					file exists
 						ifFalse: [ self say: #different because: 'no file for ' , relation name ]
 						ifTrue: [ self compare: (self answerOf: relation) with: file directive: directive ] ] ].
 	directory files do: [ :each |
-			(each extension = 'csv' and: [ (names includes: each basename) not ]) ifTrue: [
+			((#( 'csv' 'json' 'expected' ) includes: each extension) and: [ (names includes: each basename) not ]) ifTrue: [
 				self say: #different because: 'no relation for ' , each basename ] ].
 	self compareTerminal
 ]
@@ -168,10 +188,10 @@ DLSouffleProgram >> compareError: anError [
 	anError problems
 		detect: [ :each | each kind = #unsupported ]
 		ifFound: [ :each | ^ self say: #excluded because: (each text copyAfterLast: $:) trimBoth ].
-	found := (anError problems collect: [ :each | each kind -> (each place ifNotNil: [ :place | place line ]) ]) asSet.
+	found := anError problems collect: [ :each | each kind -> (each place ifNotNil: [ :place | place line ]) ] as: Set.
 	expected := self expectedProblems.
 	"A cycle through a negation has one error in Souffle and one for each negation here."
-	((found collect: [ :each | each key ]) asArray = #( stratification ) and: [
+	((found collect: [ :each | each key ] as: Set) = (Set with: #stratification) and: [
 		 expected isNotEmpty and: [ found includesAll: expected ] ]) ifTrue: [ found := expected ].
 	found = expected ifTrue: [ ^ self say: #refused because: (self printedProblems: found) ].
 	self say: #different because: (String streamContents: [ :stream |
@@ -217,6 +237,17 @@ DLSouffleProgram >> directory [
 	^ directory
 ]
 
+{ #category : 'private' }
+DLSouffleProgram >> expectedFileFor: aRelation directive: aDirective [
+	"For a compressed file, the tests of Souffle keep the lines themselves, sorted."
+
+	| name |
+	name := (aDirective fileNameFor: aRelation) basename.
+	^ directory / (aDirective isCompressed
+		   ifTrue: [ name , '.sorted.expected' ]
+		   ifFalse: [ name ])
+]
+
 { #category : 'comparing' }
 DLSouffleProgram >> expectedFileProblem [
 	"An association between a relation and a line, nil for the whole file. `write` for a file that cannot be written, and nil when all the files are good."
@@ -237,9 +268,7 @@ DLSouffleProgram >> expectedProblems [
 	problems := Set new.
 	(self textIn: 'err') linesDo: [ :line |
 			(line beginsWith: 'Error: ') ifTrue: [ kind := self kindOf: (line allButFirst: 7) ].
-			mark := kind = #stratification
-				        ifTrue: [ 'has cyclic' ]
-				        ifFalse: [ 'Error: ' ].
+			mark := self beginningOfPlaceFor: kind.
 			((line beginsWith: mark) and: [ (line includesSubstring: '<inlined_') not ]) ifTrue: [
 				problems add: kind -> (self lineIn: line) ] ].
 	^ problems
@@ -256,16 +285,6 @@ DLSouffleProgram >> factsIn: aFile for: aRelation directive: aDirective [
 	relation removeAll: (Array streamContents: [ :stream | relation givenDo: [ :each | stream nextPut: each ] ]).
 	aFile readStreamDo: [ :stream | (DLFactFile for: relation directive: aDirective) readFrom: stream ].
 	^ Array streamContents: [ :stream | relation givenDo: [ :each | stream nextPut: each ] ]
-]
-
-{ #category : 'testing' }
-DLSouffleProgram >> hasCompressedFacts [
-	"Souffle opens a compressed file without being told."
-
-	| facts |
-	facts := directory / 'facts'.
-	^ facts exists and: [
-		  facts files anySatisfy: [ :each | (each binaryReadStreamDo: [ :stream | (stream next: 2) asByteArray ]) = #[ 16r1F 16r8B ] ] ]
 ]
 
 { #category : 'comparing' }

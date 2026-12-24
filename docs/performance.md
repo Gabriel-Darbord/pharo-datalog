@@ -5,14 +5,14 @@ Soufflé 2.5.
 
 | Question | Computed by | Answers | Time | Memory |
 | --- | --- | ---: | ---: | ---: |
-| Paths of a graph: 1,000 nodes, 2,000 edges | Loop written by hand | 641,827 | 0.28 s | 7 MB |
-| | This engine | 641,827 | 0.26 s | 37 MB |
-| | Soufflé 2.5, interpreter | 641,827 | 0.20 s | 9 MB |
-| Methods that one method reaches, in a whole image: 153,821 methods, 560,787 sends | Loop written by hand | 106,869 | 0.28 s | 35 MB |
-| | This engine | 106,869 | 0.72 s | 65 MB |
-| | Soufflé 2.5, interpreter | 106,869 | 0.16 s | 3 MB |
+| Paths of a graph: 1,000 nodes, 2,000 edges | Loop written by hand | 641,827 | 0.29 s | 7 MB |
+| | This engine | 641,827 | 0.27 s | 15 MB |
+| | Soufflé 2.5, interpreter | 641,827 | 0.21 s | 9 MB |
+| Methods that one method reaches, in a whole image: 154,927 methods, 566,125 sends | Loop written by hand | 107,796 | 0.34 s | 35 MB |
+| | This engine | 107,796 | 0.47 s | 30 MB |
+| | Soufflé 2.5, interpreter | 107,796 | 0.17 s | 3 MB |
 
-Measured in December 2026 on an arm64 laptop, with Pharo 14 (build 826) and Soufflé in an arm64 container. Another
+Measured in December 2026 on an arm64 laptop, with Pharo 14 (build 830) and Soufflé in an arm64 container. Another
 machine gives other numbers; compare the lines, not the seconds.
 
 - A time goes from the facts to the answers, and is the best of three. For Soufflé it is the time of the whole process,
@@ -22,6 +22,13 @@ machine gives other numbers; compare the lines, not the seconds.
 - The loops are what one writes for the question: a `Set` of what is reached, and a list of what is left to visit. They are
   in `DLPathsBenchmark >> #loop` and `DLCallsBenchmark >> #loop`. A loop answers one question; the two rules also answer
   who reaches a node, and why.
+
+## Where the memory goes
+
+- A fact takes 4 bytes for each column, as long as the column has only integers from 0 to 2^32 - 1. The first other object
+  makes the whole column take 8 bytes for each fact. The object itself is not counted.
+- The index over all the columns takes 12 to 16 bytes for each fact. It finds the facts that are there already.
+- Each other way in which the rules look the relation up takes an index of the same size. `explain` shows them.
 
 ## Measure again
 

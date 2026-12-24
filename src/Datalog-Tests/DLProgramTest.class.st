@@ -49,6 +49,22 @@ DLProgramTest >> sales [
 	^ sale
 ]
 
+{ #category : 'tests' }
+DLProgramTest >> should: aText stopIn: aRule [
+	"The fact is an object that understands none of the operations."
+
+	| error |
+	program := DLProgram fromString: '.decl given(x) ' , aText.
+	(program relationNamed: 'given') add: { Object new }.
+	error := [
+		         program compute.
+		         nil ]
+		         on: Error
+		         do: [ :signalled | signalled ].
+	self assert: error class equals: DLEvaluationError.
+	self assert: error rule printString equals: aRule
+]
+
 { #category : 'tests - aggregates' }
 DLProgramTest >> testAggregateForEachGroup [
 
@@ -190,6 +206,33 @@ DLProgramTest >> testDivisionByZeroNamesTheRule [
 				self assert: error messageText equals: 'Division by zero, in the rule result(n) :- n = 1 / 0.' ]
 ]
 
+{ #category : 'tests' }
+DLProgramTest >> testErrorOfABlockNamesTheRule [
+
+	| number result |
+	number := program relation: 'number' columns: #( n ).
+	number add: #( 0 ).
+	result := program relation: 'result' columns: #( n ).
+	program rule: [ :n | result @ { (n apply: [ :each | 1 / each ]) } if: number @ { n } ].
+	[
+		result size.
+		self fail ]
+		on: DLEvaluationError
+		do: [ :error |
+				self assert: error rule identicalTo: program rules first.
+				self assert: error cause class equals: ZeroDivide ]
+]
+
+{ #category : 'tests' }
+DLProgramTest >> testErrorOfAnObjectNamesTheRule [
+	"In a column without a type, any object can be where an operation needs a number."
+
+	#( 'x + 1' 'x * 2' '-x' 'x band 1' 'max(x, 1)' 'to_number(x)' 'strlen(x)' ) do: [ :term |
+		self should: '.decl result(n) result(' , term , ') :- given(x).' stopIn: 'result(' , term , ') :- given(x).' ].
+	#( 'x < 1' 'match("a", x)' '0 = sum y : { given(y) }' ) do: [ :condition |
+		self should: '.decl result(n) result(x) :- given(x), ' , condition , '.' stopIn: 'result(x) :- given(x), ' , condition , '.' ]
+]
+
 { #category : 'tests - facts' }
 DLProgramTest >> testFactIsACopy [
 
@@ -224,6 +267,20 @@ DLProgramTest >> testFactsOnly [
 
 	(program relation: 'edge' columns: #( from to )) addAll: #( #( 1 2 ) #( 1 2 ) #( 2 3 ) ).
 	self assert: 'edge' gives: #( #( 1 2 ) #( 2 3 ) )
+]
+
+{ #category : 'tests' }
+DLProgramTest >> testGrowthCountsOnlyTheRulesThatMayNotEnd [
+	"The paths are many more than the limit, and end. The numbers beside them stay below it."
+
+	program growthLimit: 100.
+	program addString: '.decl next(a: number, b: number)
+.decl path(a: number, b: number)
+next(a, a + 1) :- a = range(0, 50).
+path(a, b) :- next(a, b).
+path(a, c) :- path(a, b), next(b, c).
+path(a, b * 3) :- path(a, b), b < 3.'.
+	self assert: (program relationNamed: 'path') size > 1000
 ]
 
 { #category : 'tests - values' }
@@ -271,6 +328,34 @@ DLProgramTest >> testGrowthThatEnds [
 					(number @ { n }).
 					(n < 50) } ].
 	self assert: number size equals: 50
+]
+
+{ #category : 'tests' }
+DLProgramTest >> testGrowthThatEndsHasNoLimit [
+	"Each of these rules computes a value from its own facts, and cannot do so without end."
+
+	#( 'n(x + 1) :- n(x), x < 500.' 'n(y) :- n(x), y = x + 2, 500 >= y.' 'n(x - 3) :- n(x), x > -500.' 'n(x + 1) :- n(x), top(t), x < t * 5.'
+	   'n((x + 1) % 300) :- n(x).' 'n(t + y) :- n(x), top(t), y = range(0, 300), x >= 0.'
+	   'n(max(x, t)) :- n(x), top(t). n(x + 1) :- n(x), x <= 400.' ) do: [ :rules |
+			program := DLProgram new.
+			program growthLimit: 100.
+			program addString: '.decl n(x: number) .decl top(x: number) n(0). top(100). ' , rules.
+			self assert: (program relationNamed: 'n') size > 100 ]
+]
+
+{ #category : 'tests' }
+DLProgramTest >> testGrowthThatMayNotEndHasALimit [
+
+	#( 'n(x + 1) :- n(x).' 'n(x + 1) :- n(x), x > -5.' 'n(x + 1) :- n(x), x != 500.' 'n(x + 1) :- n(x), x < 50. n(x - 1) :- n(x), x > -80.'
+	   'n(x + 1) :- n(x), n(y), x <= y.' 'n(x * 2 + 1) :- n(x).' 'n(x + t) :- n(x), top(t), x < 90000.' ) do: [ :rules |
+			program := DLProgram new.
+			program growthLimit: 100.
+			program addString: '.decl n(x: number) .decl top(x: number) n(0). top(100). ' , rules.
+			self
+				should: [ program compute ]
+				raise: DLGrowthError
+				whoseDescriptionIncludes: 'growthLimit:'
+				description: rules ]
 ]
 
 { #category : 'tests - values' }

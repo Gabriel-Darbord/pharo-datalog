@@ -18,8 +18,9 @@ DLQueryTest >> check: aName with: aFact at: someColumns in: someFacts [
 			             (someColumns includes: each)
 				             ifTrue: [ aFact at: each ]
 				             ifFalse: [ DLVariable named: ('x' , each printString) asSymbol ] ].
-	expected := (someFacts select: [ :fact | someColumns allSatisfy: [ :each | (fact at: each) = (aFact at: each) ] ]) collect: [
-		            :fact | others collect: [ :each | fact at: each ] ].
+	expected := someFacts
+		            select: [ :fact | someColumns allSatisfy: [ :each | (fact at: each) = (aFact at: each) ] ]
+		            thenCollect: [ :fact | others collect: [ :each | fact at: each ] ].
 	found := (DLQuery
 		          to: program
 		          literal: (program relationNamed: aName) @ arguments
@@ -36,28 +37,34 @@ DLQueryTest >> checkQuestionsOf: aRandomProgram [
 	text := aRandomProgram text.
 	whole := DLProgram fromString: text.
 	aRandomProgram derivedNames do: [ :name |
-			| facts sample |
-			facts := (whole relationNamed: name) asArray.
-			sample := facts
-				          ifEmpty: [
-						          (whole relationNamed: name) kinds collect: [ :each |
-								          each = #number
-									          ifTrue: [ 1 ]
-									          ifFalse: [ 'a' ] ] ]
-				          ifNotEmpty: [ facts atRandom: random ].
-			program := DLProgram fromString: text.
-			1 to: 1 << sample size - 1 do: [ :bits |
-					self
-						check: name
-						with: sample
-						at: ((1 to: sample size) select: [ :each | bits anyMask: 1 << (each - 1) ])
-						in: facts ] ]
+			| relation facts |
+			relation := whole relationNamed: name.
+			facts := relation asArray.
+			(facts ifEmpty: [ self factFor: relation ] ifNotEmpty: [ facts atRandom: random ]) ifNotNil: [ :sample |
+					program := DLProgram fromString: text.
+					1 to: 1 << sample size - 1 do: [ :bits |
+							self
+								check: name
+								with: sample
+								at: ((1 to: sample size) select: [ :each | bits anyMask: 1 << (each - 1) ])
+								in: facts ] ] ]
 ]
 
 { #category : 'accessing' }
 DLQueryTest >> defaultTimeLimit [
 
 	^ 2 minutes
+]
+
+{ #category : 'random programs' }
+DLQueryTest >> factFor: aRelation [
+	"Answer a fact with the types of the columns, or nil when there are records."
+
+	^ (#( number symbol ) includesAll: aRelation kinds) ifTrue: [
+			  aRelation kinds collect: [ :each |
+					  each = #number
+						  ifTrue: [ 1 ]
+						  ifFalse: [ 'a' ] ] ]
 ]
 
 { #category : 'tests' }
@@ -284,6 +291,13 @@ DLQueryTest >> testQuestionWithoutAValueComputesTheRelation [
 DLQueryTest >> testRandomPrograms [
 
 	1 to: 200 do: [ :each | self checkQuestionsOf: (DLRandomProgram seed: each) ]
+]
+
+{ #category : 'tests' }
+DLQueryTest >> testRandomRichPrograms [
+	"With records, sum types, components, and rules with `<=`."
+
+	1 to: 300 do: [ :each | self checkQuestionsOf: (DLRandomRichProgram seed: each) ]
 ]
 
 { #category : 'tests' }

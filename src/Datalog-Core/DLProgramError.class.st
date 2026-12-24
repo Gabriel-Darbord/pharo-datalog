@@ -12,6 +12,13 @@ Class {
 	#tag : 'Errors'
 }
 
+{ #category : 'signalling' }
+DLProgramError class >> refuse: aString kind: aSymbol at: aPlace [
+	"For what is wrong at a place of the text, where there is no part of the program yet."
+
+	self signalProblems: { (DLProblem kind: aSymbol text: aString node: (DLToken kind: #symbol value: '' place: aPlace)) }
+]
+
 { #category : 'signaling' }
 DLProgramError class >> signalProblems: someProblems [
 

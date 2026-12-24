@@ -58,6 +58,12 @@ DLNode >> isCall [
 ]
 
 { #category : 'testing' }
+DLNode >> isComparison [
+
+	^ false
+]
+
+{ #category : 'testing' }
 DLNode >> isComputedAlone [
 	"Must I be alone on a side of an equality, for the planner?"
 
@@ -90,7 +96,27 @@ DLNode >> isGenerator [
 ]
 
 { #category : 'testing' }
+DLNode >> isIteration [
+
+	^ false
+]
+
+{ #category : 'testing' }
 DLNode >> isNegation [
+
+	^ false
+]
+
+{ #category : 'testing' }
+DLNode >> isOrder [
+	"Do I compare with `<`, `<=`, `>` or `>=`?"
+
+	^ false
+]
+
+{ #category : 'testing' }
+DLNode >> isRecord [
+	"Am I a record made from other terms?"
 
 	^ false
 ]
@@ -162,6 +188,24 @@ DLNode >> place: aPlace [
 DLNode >> printOn: aStream [
 
 	self writeOn: aStream
+]
+
+{ #category : 'copying' }
+DLNode >> renamedBy: aRenaming [
+	"Answer a copy of me for an instance of a component."
+
+	^ self transform: [ :each |
+			  each copy
+				  place: (aRenaming place: each place);
+				  takeNamesFrom: aRenaming;
+				  yourself ]
+]
+
+{ #category : 'copying' }
+DLNode >> takeNamesFrom: aRenaming [
+	"I am a new copy. Most kinds of nodes name nothing."
+
+	
 ]
 
 { #category : 'copying' }

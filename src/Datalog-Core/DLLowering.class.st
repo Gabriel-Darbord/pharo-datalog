@@ -104,7 +104,7 @@ DLLowering >> lowerAggregateOf: anEquality in: someLiterals known: someNames use
 	witnesses ifEmpty: [ ^ self ].
 	names := self new: (locals reject: [ :each | witnesses includes: each ]).
 	body := self flatBodyOf: aggregate.
-	copies := (body collect: [ :each | self rename: each names: names ]) asOrderedCollection.
+	copies := body collect: [ :each | self rename: each names: names ] as: OrderedCollection.
 	copies add: ((self rename: aggregate target names: names) is: anEquality left).
 	result addAll: (self lower: copies known: settled used: otherNames)
 ]
@@ -218,22 +218,32 @@ DLLowering >> simplify: aNode into: aCollection [
 
 	| simple |
 	simple := self simplifyChildrenOf: aNode into: aCollection.
-	simple isAtom ifTrue: [
-			^ simple withChildren: (simple arguments collect: [ :each |
-						   each isSimple
-							   ifTrue: [ each ]
-							   ifFalse: [ self name: each into: aCollection ] ]) ].
+	simple isAtom ifTrue: [ ^ self simplifyArgumentsOf: simple into: aCollection ].
 	^ simple isComputedAlone
 		  ifTrue: [ self name: simple into: aCollection ]
 		  ifFalse: [ simple ]
 ]
 
+{ #category : 'private' }
+DLLowering >> simplifyArgumentsOf: aNode into: aCollection [
+	"An atom and a record have only variables, constants and `_`."
+
+	^ aNode withChildren: (aNode arguments collect: [ :each |
+				   each isSimple
+					   ifTrue: [ each ]
+					   ifFalse: [ self name: each into: aCollection ] ])
+]
+
 { #category : 'lowering' }
 DLLowering >> simplifyChildrenOf: aNode into: aCollection [
-	"What is inside an aggregate has its own turn."
+	"What is inside an aggregate has its own turn. A record is taken apart value by value, so each of its arguments is a variable, a constant or `_`."
 
+	| simple |
 	(aNode isAggregate or: [ aNode children isEmpty ]) ifTrue: [ ^ aNode ].
-	^ aNode withChildren: (aNode children collect: [ :each | self simplify: each into: aCollection ])
+	simple := aNode withChildren: (aNode children collect: [ :each | self simplify: each into: aCollection ]).
+	^ simple isRecord
+		  ifTrue: [ (self simplifyArgumentsOf: simple into: aCollection) asConstantIn: program ]
+		  ifFalse: [ simple ]
 ]
 
 { #category : 'lowering' }

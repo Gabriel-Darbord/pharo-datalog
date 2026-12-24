@@ -22,6 +22,12 @@ DLNodeVisitor >> visitAtom: anAtom [
 ]
 
 { #category : 'visiting' }
+DLNodeVisitor >> visitBranch: aBranchTerm [
+
+	
+]
+
+{ #category : 'visiting' }
 DLNodeVisitor >> visitCall: aCall [
 
 	
@@ -52,7 +58,25 @@ DLNodeVisitor >> visitCounter: aCounter [
 ]
 
 { #category : 'visiting' }
+DLNodeVisitor >> visitIteration: anIteration [
+
+	
+]
+
+{ #category : 'visiting' }
 DLNodeVisitor >> visitNegation: aNegation [
+
+	
+]
+
+{ #category : 'visiting' }
+DLNodeVisitor >> visitNil: aNil [
+
+	
+]
+
+{ #category : 'visiting' }
+DLNodeVisitor >> visitRecord: aRecordTerm [
 
 	
 ]

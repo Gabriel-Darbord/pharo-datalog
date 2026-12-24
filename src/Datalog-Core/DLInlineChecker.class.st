@@ -31,6 +31,7 @@ DLInlineChecker >> check [
 	self checkCycles.
 	self checkCounters.
 	self checkNegations.
+	self checkSubsumptions.
 	self checkAggregates
 ]
 
@@ -92,6 +93,14 @@ DLInlineChecker >> checkNegations [
 								self say: 'it is denied, and its rules have variables that are not in their heads' at: (self placed: each or: rule) ].
 							((self isInline: each atom) and: [ each atom arguments anySatisfy: [ :argument | self hasUnnamed: argument ] ]) ifTrue: [
 								self say: 'it is denied with _' at: (self placed: each or: rule) ] ] ] ]
+]
+
+{ #category : 'checking relations' }
+DLInlineChecker >> checkSubsumptions [
+
+	program rules do: [ :each |
+			(each isSubsumption and: [ self isInline: each lesser ]) ifTrue: [
+				self say: 'a rule with <= compares its facts' at: (self placed: each lesser or: each) ] ]
 ]
 
 { #category : 'testing' }

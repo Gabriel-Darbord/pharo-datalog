@@ -8,7 +8,8 @@ Class {
 		'declarations',
 		'types',
 		'roots',
-		'given'
+		'given',
+		'owners'
 	],
 	#category : 'Datalog-Core-Types',
 	#package : 'Datalog-Core',
@@ -25,6 +26,13 @@ DLTypes class >> for: someDeclarations [
 DLTypes class >> primitives [
 
 	^ #( 'number' 'unsigned' 'float' 'symbol' )
+]
+
+{ #category : 'private' }
+DLTypes >> declarationsWithBranch: aString [
+	"One for each time that a sum type names it."
+
+	^ owners at: aString ifAbsent: [ #(  ) ]
 ]
 
 { #category : 'initialization' }
@@ -44,6 +52,13 @@ DLTypes >> initialize [
 DLTypes >> isCircular: aString [
 
 	^ (self namesUnder: aString) includes: aString
+]
+
+{ #category : 'testing' }
+DLTypes >> isCompound: aString [
+	"Is it the name of a record or of a sum type, as it was declared?"
+
+	^ declarations at: aString ifPresent: [ :declaration | declaration isCompound ] ifAbsent: [ false ]
 ]
 
 { #category : 'testing' }
@@ -105,10 +120,17 @@ DLTypes >> problemsOf: aDeclaration do: aBlock [
 
 	| name primitives |
 	name := aDeclaration name.
+	aDeclaration isCompound ifTrue: [ ^ self problemsOfFieldsIn: aDeclaration do: aBlock ].
 	aDeclaration isUnion ifTrue: [
-			aDeclaration names
-				reject: [ :each | (self isPrimitive: each) or: [ declarations includesKey: each ] ]
-				thenDo: [ :each | self tellUnknown: each of: aDeclaration to: aBlock ].
+			aDeclaration names do: [ :each |
+					((self isPrimitive: each) or: [ declarations includesKey: each ])
+						ifFalse: [ self tellUnknown: each of: aDeclaration to: aBlock ]
+						ifTrue: [
+								(self isCompound: each) ifTrue: [
+										aBlock
+											value: #mixedUnion
+											value: 'The union ' , name , ' cannot contain ' , each , ', whose values are records'
+											value: aDeclaration ] ] ].
 			primitives := (self namesUnder: name) select: [ :each | self isPrimitive: each ].
 			primitives size > 1 ifTrue: [
 					aBlock
@@ -125,8 +147,29 @@ DLTypes >> problemsOf: aDeclaration do: aBlock [
 	(self typeNamed: aDeclaration names first)
 		ifNil: [ self tellUnknown: aDeclaration names first of: aDeclaration to: aBlock ]
 		ifNotNil: [ :base |
-				(aDeclaration isSubset and: [ base elements size > 1 ]) ifTrue: [
+				aDeclaration isSubset ifFalse: [ ^ self ].
+				base isPrimitive ifFalse: [
+						^ aBlock
+							  value: #subsetOfUnion
+							  value: name , ' cannot be a subset of ' , base name , ', whose values are records'
+							  value: aDeclaration ].
+				base elements size > 1 ifTrue: [
 					aBlock value: #subsetOfUnion value: name , ' cannot be a subset of a union' value: aDeclaration ] ]
+]
+
+{ #category : 'private' }
+DLTypes >> problemsOfFieldsIn: aDeclaration do: aBlock [
+
+	aDeclaration fieldLists do: [ :fields |
+			| names |
+			names := Set new.
+			fields do: [ :each |
+					(each hasType and: [ (self isDeclared: each typeName) not ]) ifTrue: [ self tellUnknown: each typeName of: each to: aBlock ].
+					(names includes: each name) ifTrue: [ aBlock value: #redefinition value: 'There is already a field ' , each name value: each ].
+					names add: each name ] ].
+	aDeclaration branches do: [ :each |
+			(self declarationsWithBranch: each name) size > 1 ifTrue: [
+				aBlock value: #branch value: 'There are several branches ' , each name value: each ] ]
 ]
 
 { #category : 'accessing' }
@@ -147,7 +190,10 @@ DLTypes >> setDeclarations: someDeclarations [
 
 	given := someDeclarations.
 	declarations := Dictionary new.
-	given do: [ :each | declarations at: each name ifAbsentPut: [ each ] ]
+	owners := Dictionary new.
+	given do: [ :each |
+			declarations at: each name ifAbsentPut: [ each ].
+			each branches do: [ :branch | (owners at: branch name ifAbsentPut: [ OrderedCollection new ]) add: each ] ]
 ]
 
 { #category : 'checking' }
@@ -158,7 +204,7 @@ DLTypes >> tellUnknown: aString of: aDeclaration to: aBlock [
 
 { #category : 'accessing' }
 DLTypes >> typeNamed: aString [
-	"Answer nil when nothing says what the type is, or when it is made from itself."
+	"Answer nil when nothing says what the type is, or when it is made from itself. A record can have itself in a field."
 
 	^ types at: aString ifAbsent: [
 			  | declaration parts |
@@ -166,5 +212,12 @@ DLTypes >> typeNamed: aString [
 			  (self isCircular: aString) ifTrue: [ ^ nil ].
 			  parts := declaration names collect: [ :each | self typeNamed: each ].
 			  (parts includes: nil) ifTrue: [ ^ nil ].
-			  types at: aString put: (declaration typeFrom: parts) ]
+			  types at: aString put: (declaration typeFrom: parts in: self) ]
+]
+
+{ #category : 'accessing' }
+DLTypes >> typeWithBranch: aString [
+	"The sum type, or nil when there is none."
+
+	^ (self declarationsWithBranch: aString) ifEmpty: [ nil ] ifNotEmpty: [ :found | self typeNamed: found first name ]
 ]

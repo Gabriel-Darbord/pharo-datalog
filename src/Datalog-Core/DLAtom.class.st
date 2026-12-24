@@ -93,6 +93,19 @@ DLAtom >> setRelationName: aString arguments: someTerms [
 	arguments := someTerms asArray
 ]
 
+{ #category : 'rules' }
+DLAtom >> subsumedBy: anAtom if: aBody [
+	"Answer the rule that says that I am not kept when the other fact is there and the body is true. Both are facts of one relation."
+
+	^ DLSubsumptionRule lesser: self greater: anAtom condition: (DLLiteral from: aBody)
+]
+
+{ #category : 'copying' }
+DLAtom >> takeNamesFrom: aRenaming [
+
+	relationName := aRenaming relation: relationName
+]
+
 { #category : 'copying' }
 DLAtom >> withChildren: someNodes [
 

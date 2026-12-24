@@ -25,9 +25,29 @@ DLTypeDeclaration class >> name: aString form: aSymbol names: someStrings [
 ]
 
 { #category : 'accessing' }
+DLTypeDeclaration >> branches [
+	"Only a sum type has some."
+
+	^ #(  )
+]
+
+{ #category : 'accessing' }
+DLTypeDeclaration >> fieldLists [
+	"The fields of my values, for each kind of record that I have."
+
+	^ #(  )
+]
+
+{ #category : 'accessing' }
 DLTypeDeclaration >> form [
 
 	^ form
+]
+
+{ #category : 'testing' }
+DLTypeDeclaration >> isCompound [
+
+	^ self fieldLists isNotEmpty
 ]
 
 { #category : 'testing' }
@@ -63,8 +83,15 @@ DLTypeDeclaration >> setName: aString form: aSymbol names: someStrings [
 	names := someStrings
 ]
 
-{ #category : 'accessing' }
-DLTypeDeclaration >> typeFrom: someTypes [
+{ #category : 'copying' }
+DLTypeDeclaration >> takeNamesFrom: aRenaming [
+
+	name := aRenaming declaredType: name.
+	names := names collect: [ :each | aRenaming type: each ]
+]
+
+{ #category : 'converting' }
+DLTypeDeclaration >> typeFrom: someTypes in: aDLTypes [
 	"Answer my type, for the types of my names."
 
 	self isUnion ifTrue: [ ^ DLUnionType named: name elements: someTypes ].

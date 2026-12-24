@@ -33,7 +33,8 @@ DLTypeLearner >> versionOf: aCall [
 	^ (aCall functor signaturesFor: arguments size)
 		  detect: [ :signature |
 				  (results includes: signature result) and: [
-					  (1 to: arguments size) allSatisfy: [ :index | (arguments at: index) includes: (signature argumentAt: index) ] ] ]
+						  signature takesAnything or: [
+							  (1 to: arguments size) allSatisfy: [ :index | (arguments at: index) includes: (signature argumentAt: index) ] ] ] ]
 		  ifNone: [ nil ]
 ]
 
@@ -50,6 +51,17 @@ DLTypeLearner >> visitCall: aCall [
 
 	aCall functor isTyped ifFalse: [ ^ self ].
 	typing learn: aCall is: (self versionOf: aCall)
+]
+
+{ #category : 'visiting' }
+DLTypeLearner >> visitComparison: aComparison [
+	"Only floats need to be known: a NaN is not equal to itself."
+
+	| isFloat |
+	isFloat := {
+		           aComparison left.
+		           aComparison right } allSatisfy: [ :each | typing is: each ofKind: #float ].
+	typing learn: aComparison is: (isFloat ifTrue: [ #float ])
 ]
 
 { #category : 'visiting' }

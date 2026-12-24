@@ -49,7 +49,7 @@ DLInliner >> bodyOf: aClause for: anAtom [
 				ifTrue: [ given at: mine name put: value ]
 				ifFalse: [ equalities add: mine -> value ] ].
 	^ DLConjunction with: (aClause literals collect: [ :each | self rename: each given: given ])
-		  , (equalities collect: [ :each | (self rename: each key given: given) is: each value ])
+		  , (equalities flatCollect: [ :each | self equate: (self rename: each key given: given) with: each value ])
 ]
 
 { #category : 'accessing' }
@@ -70,6 +70,22 @@ DLInliner >> compute [
 		           ifTrue: [ all ]
 		           ifFalse: [
 		           (all reject: [ :each | open includesKey: each head relationName ]) flatCollect: [ :each | self expand: each ] ]
+]
+
+{ #category : 'private' }
+DLInliner >> equate: aTerm with: anotherTerm [
+	"Two records are the same when their values are. Said so, one of them can give values to the variables of the other, and the other way round at once."
+
+	aTerm isRecord ifFalse: [ ^ { (aTerm is: anotherTerm) } ].
+	anotherTerm isRecord ifFalse: [ ^ { (aTerm is: anotherTerm) } ].
+	(aTerm fits: anotherTerm) ifFalse: [ ^ { (DLTruth value: false) } ].
+	^ (1 to: aTerm arguments size) flatCollect: [ :index |
+			  | one other |
+			  one := aTerm arguments at: index.
+			  other := anotherTerm arguments at: index.
+			  (one isUnnamed or: [ other isUnnamed ])
+				  ifTrue: [ #(  ) ]
+				  ifFalse: [ self equate: one with: other ] ]
 ]
 
 { #category : 'computing' }

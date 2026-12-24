@@ -12,17 +12,18 @@ Class {
 { #category : 'evaluating' }
 DLScan >> run: aFrame [
 
-	| tuples found |
-	tuples := view table tuples.
+	| table stores hasHoles found |
+	table := view table.
+	stores := table stores.
+	hasHoles := table hasHoles.
 	found := false.
 	view first to: view last do: [ :position |
-			(tuples at: position) ifNotNil: [ :tuple |
-					(self take: tuple into: aFrame) ifTrue: [
-							(next run: aFrame)
-								ifTrue: [
-										(once or: [ single ]) ifTrue: [ ^ true ].
-										found := true ]
-								ifFalse: [ single ifTrue: [ ^ false ] ] ] ] ].
+			((hasHoles and: [ table isHole: position ]) not and: [ self take: position from: stores into: aFrame ]) ifTrue: [
+					(next run: aFrame)
+						ifTrue: [
+								(once or: [ single ]) ifTrue: [ ^ true ].
+								found := true ]
+						ifFalse: [ single ifTrue: [ ^ false ] ] ] ].
 	^ found
 ]
 

@@ -51,10 +51,11 @@ program := DLProgram fromString: '
 (program relationNamed: 'ancestor') asArray
 ```
 
-`addString:` adds a text to a program that is there already. So a program can have relations made in Pharo and rules in a
-text. In `.decl p(a, b)` the columns have no type, and take any object.
+`addString:` adds a text to a program that is there already, and `addFile:` a file. So a program can have relations made in
+Pharo and rules in a text. In `.decl p(a, b)` the columns have no type, and take any object.
 
-A type is `number`, `unsigned`, `float`, `symbol` (a string), or one that the program declares. In Pharo, a column with a
+A type is `number`, `unsigned`, `float`, `symbol` (a string), or one that the program declares, such as a
+[record](records.md). A large text can be cut in [components and files](components.md). In Pharo, a column with a
 type is written `'age' -> 'number'`. With types, a mistake is found before anything is computed.
 
 ## Negation
@@ -91,8 +92,9 @@ the first question says so. Each variable of a negation needs a value from anoth
 - Integers have no limit. `program wordSize: 32` makes them wrap around as in Soufflé.
 - A block can take and give any object. It must answer the same thing each time for the same values, because the engine
   asks when it wants and as often as it wants.
-- An error of the arithmetic, such as a division by zero, is a `DLEvaluationError` that names the rule. A column without a
-  type can have objects that do not understand an operation. Then, and when a block fails, the error is the one of Pharo.
+- An error stops the computation with a `DLEvaluationError` that names the rule: a division by zero, a string that is not a
+  number, an object that does not understand the operation, or a block that fails. For the last two, `cause` is the error
+  of Pharo.
 
 ## Aggregates
 
@@ -117,6 +119,56 @@ Two facts that differ only in a `_` count as two when the body is one atom: `cou
 sales. When the body is longer, or the atom has the same variable twice, a `_` only asks that there is a value. Soufflé
 does the same. Give the column a name to be sure.
 
+## Only the best facts
+
+Often a relation needs only the best fact for each key, for example the shortest distance to a town. A rule with `<=` says
+which facts are worse than others:
+
+```smalltalk
+| program |
+program := DLProgram fromString: '
+	.decl road(from: symbol, to: symbol, km: number)
+	.decl distance(to: symbol, km: number)
+	road("Lille", "Paris", 225). road("Paris", "Lyon", 465). road("Lille", "Lyon", 700).
+	distance("Lille", 0).
+	distance(b, d + km) :- distance(a, d), road(a, b, km).
+	distance(town, long) <= distance(town, short) :- short < long.'.
+program ask: 'distance("Lyon", km)' "690"
+```
+
+Read it as: a fact on the left goes away when there is one on the right, and the condition is true. The two facts are always
+different ones. The rule works while the facts are computed, so this program ends also when the roads have a circle.
+
+- The condition must be an order. When two facts are each worse than the other, the answer depends on which comes first.
+- What was computed from a fact before it went away stays, unless a better fact replaces it. So better facts should give
+  better results, as they do here. Otherwise the answer depends on the order of the evaluation, in Soufflé too.
+
+In Pharo, the message is `subsumedBy:if:`:
+
+```smalltalk
+program rule: [ :town :long :short |
+	distance @ { town. long } subsumedBy: distance @ { town. short } if: short < long ]
+```
+
+## One fact for each key
+
+`choice-domain` keeps one fact for each value of some columns, the first that comes. This makes a tree out of a graph:
+
+```smalltalk
+| program |
+program := DLProgram fromString: '
+	.decl edge(from: symbol, to: symbol)
+	.decl tree(parent: symbol, node: symbol) choice-domain node
+	edge("a", "b"). edge("a", "c"). edge("b", "d"). edge("c", "d").
+	tree("", "a").
+	tree(p, n) :- tree(_, p), edge(p, n).'.
+(program relationNamed: 'tree') asArray
+```
+
+Each node has one parent, and `d` has `b` or `c`. **Which one is not promised**: it can change when the program computes
+again. In Pharo, the message is `tree oneFactFor: #( node )`. Several keys can be
+named: then a fact needs a new value for each.
+
 ## Errors
 
 Mistakes are found before anything is computed, all at once. `program check` looks for them, and so does the first
@@ -130,17 +182,48 @@ question. The error is a `DLProgramError`; its `problems` have a kind, a text an
 | types that do not fit | `line 1, column 31: x is used with types that exclude each other` |
 | a relation that is not there | `line 1, column 27: There is no relation c` |
 
-For a rule written in Pharo, the error shows the rule in the place of the line.
+For a rule written in Pharo, the error shows the rule in the place of the line. In a program made of
+[components and files](components.md), it also names the file and the instance.
 
 ## A program that does not end
 
-Rules that only move values from fact to fact always end. A rule that computes a value and uses its own result
-may not. The value can also come from a [block](facts.md#a-block-that-computes-the-facts).
+Rules that only move values from fact to fact end, unless
+[a rule with `<=` goes in a circle](#facts-that-replace-each-other-in-a-circle). A rule that computes a value and
+uses its own result may not end. The value can also come from a [block](facts.md#a-block-that-computes-the-facts).
 
 ```
 number(0).
 number(n + 1) :- number(n).
 ```
 
-When such rules have given 1,000,000 facts, the engine stops with a `DLGrowthError` that names them. `growthLimit:`
-changes this number. The answers that were half done are forgotten, and the program can be used again.
+When such rules have given 1,000,000 facts, the engine stops with a `DLGrowthError` that names them. The answers that were
+half done are forgotten, and the program can be used again.
+
+Of the new facts, only those of these rules count. Other rules can give any number of facts, because they end:
+
+- the rules that only move values, such as the paths of a graph, or take [records](records.md) apart;
+- a rule that computes from complete relations only;
+- a rule with a bound, such as `number(n + 1) :- number(n), n < 5000000.` It adds or subtracts an integer, and compares
+  with a value that is known before. All the rules that need each other must go the same way, up or down;
+- a rule with `%` between integers, or with `min` and `max`, which have only so many results.
+
+The engine cannot see for every rule that it ends. If yours does, and needs more facts, give it a higher limit:
+
+```smalltalk
+program growthLimit: 20000000
+```
+
+### Facts that replace each other in a circle
+
+The condition of a rule with `<=` must be an order. Here 2 beats 1, 3 beats 2, and 1 beats 3:
+
+```
+beats(2, 1). beats(3, 2). beats(1, 3).
+p(1).
+p(y) :- p(x), beats(y, x).
+p(x) <= p(y) :- beats(y, x).
+```
+
+`p(2)` replaces `p(1)`, `p(3)` replaces `p(2)`, `p(1)` replaces `p(3)`, and so on. Soufflé does not end here. The engine
+stops with a `DLGrowthError` when more facts were replaced than the limit allows, and most of them more than once. With an
+order, a fact that was replaced never stays again, so a program such as the shortest ways can replace any number of facts.
