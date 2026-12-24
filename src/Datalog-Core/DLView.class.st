@@ -23,9 +23,7 @@ DLView class >> on: aTable [
 { #category : 'enumerating' }
 DLView >> do: aBlock [
 
-	| tuples |
-	tuples := table tuples.
-	self first to: self last do: [ :position | (tuples at: position) ifNotNil: [ :tuple | aBlock value: tuple ] ]
+	self first to: self last do: [ :position | (table tupleAt: position) ifNotNil: [ :tuple | aBlock value: tuple ] ]
 ]
 
 { #category : 'accessing' }

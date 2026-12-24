@@ -436,6 +436,7 @@ DLProgram >> prepare [
 	checker check.
 	openNames := checker openNames.
 	self directives: #limitsize do: [ :directive :relation | relation setSizeLimit: directive sizeLimit ].
+	relations do: [ :each | each trim ].
 	components := (self layersOf: (checker typedClauses collect: [ :each | DLLowering lower: each in: self ])) components
 ]
 

@@ -81,13 +81,14 @@ DLSubsumption >> history [
 { #category : 'proofs' }
 DLSubsumption >> newHistory [
 
-	| rounds first all |
-	former ifEmpty: [ ^ relation table ].
-	rounds := relation table marks collect: [ :each | OrderedCollection new ].
+	| table rounds first all |
+	table := relation table.
+	former ifEmpty: [ ^ table ].
+	rounds := table marks collect: [ :each | OrderedCollection new ].
 	former do: [ :each | (rounds at: each key) add: each value ].
 	first := 1.
-	relation table marks withIndexDo: [ :last :round |
-			first to: last do: [ :position | (relation table tuples at: position) ifNotNil: [ :tuple | (rounds at: round) add: tuple ] ].
+	table marks withIndexDo: [ :last :round |
+			first to: last do: [ :position | (table tupleAt: position) ifNotNil: [ :tuple | (rounds at: round) add: tuple ] ].
 			first := last + 1 ].
 	all := DLTable arity: relation arity.
 	rounds do: [ :each |

@@ -110,7 +110,8 @@ DLComponent >> evaluate [
 	subsumptions do: [ :each | each reduceWhole ].
 	self spread.
 	program round number: outer.
-	subsumptions do: [ :each | each relation compact ]
+	subsumptions do: [ :each | each relation compact ].
+	relations do: [ :each | each trim ]
 ]
 
 { #category : 'explaining' }

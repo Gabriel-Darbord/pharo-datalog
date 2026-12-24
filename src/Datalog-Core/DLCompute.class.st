@@ -31,6 +31,15 @@ DLCompute >> run: aFrame [
 ]
 
 { #category : 'evaluating' }
+DLCompute >> take: aTuple into: aFrame [
+	"Put the new values in the frame. Answer false when the tuple does not match."
+
+	pairs do: [ :each | (aTuple at: each key) = (aTuple at: each value) ifFalse: [ ^ false ] ].
+	1 to: columns size do: [ :each | aFrame at: (registers at: each) put: (aTuple at: (columns at: each)) ].
+	^ true
+]
+
+{ #category : 'evaluating' }
 DLCompute >> tuplesFor: aFrame [
 	"The block can ask the program something else, which comes back here: so the key is made new each time."
 

@@ -1,7 +1,9 @@
 "
 I keep the tuples of a relation, each once, in the order in which they came.
 
-A tuple is an Array, and its position never changes while rules are evaluated. So a round of the evaluation is a range of positions: what the former round found lies after what was there before it, and nothing is copied to know it.
+A tuple has a position, which never changes while rules are evaluated. So a round of the evaluation is a range of positions: what the former round found lies after what was there before it, and nothing is copied to know it.
+
+I do not keep the Array that brings a tuple. #stores has for each column a collection of its values by position. It is a WordArray, with 4 bytes for a value, as long as the column has only integers from 0 to 2^32 - 1. The first other object makes an Array of it. So I give a new Array for each tuple that I am asked for, and changing it does not change me.
 
 A removed tuple leaves a hole, which every reader skips. #compact closes the holes, and is sent only between two evaluations.
 
@@ -21,12 +23,13 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'arity',
-		'tuples',
 		'size',
 		'holes',
 		'keyIndex',
 		'indexes',
-		'marks'
+		'marks',
+		'stores',
+		'capacity'
 	],
 	#category : 'Datalog-Core-Storage',
 	#package : 'Datalog-Core',
@@ -41,14 +44,20 @@ DLTable class >> arity: anInteger [
 
 { #category : 'adding' }
 DLTable >> add: aTuple [
-	"Answer whether the tuple is new."
+	"Answer whether the tuple is new. I keep its values, and not the Array."
 
 	| hash |
-	hash := keyIndex hashOfTuple: aTuple.
+	hash := keyIndex hashOfKey: aTuple.
 	(keyIndex positionOf: aTuple hash: hash) = 0 ifFalse: [ ^ false ].
-	size = tuples size ifTrue: [ tuples := tuples grownBy: size ].
+	size = capacity ifTrue: [ self hold: size * 2 ].
 	size := size + 1.
-	tuples at: size put: aTuple.
+	1 to: arity do: [ :each |
+			| store value |
+			store := stores at: each.
+			value := aTuple at: each.
+			(store class == Array or: [ value class == SmallInteger and: [ value >= 0 and: [ value <= 16rFFFFFFFF ] ] ]) ifFalse: [
+				store := self widen: each ].
+			store at: size put: value ].
 	keyIndex learn: size hash: hash.
 	^ true
 ]
@@ -57,6 +66,13 @@ DLTable >> add: aTuple [
 DLTable >> addAll: someTuples [
 
 	someTuples do: [ :each | self add: each ]
+]
+
+{ #category : 'private' }
+DLTable >> allIndexesDo: aBlock [
+
+	aBlock value: keyIndex.
+	indexes do: aBlock
 ]
 
 { #category : 'accessing' }
@@ -81,33 +97,17 @@ DLTable >> catchUp [
 DLTable >> compact [
 	"Close the holes. The positions change, so no rule may be reading me."
 
-	| kept position newMarks end |
-	kept := Array new: (self count max: 16).
-	position := 0.
+	| kept newMarks end |
+	kept := OrderedCollection new: self count.
 	newMarks := OrderedCollection new: marks size.
 	end := 0.
 	marks do: [ :mark |
-			end + 1 to: mark do: [ :old |
-					(tuples at: old) ifNotNil: [ :tuple |
-							position := position + 1.
-							kept at: position put: tuple ] ].
+			self positionsFrom: end + 1 to: mark do: [ :each | kept addLast: each ].
 			end := mark.
-			newMarks addLast: position ].
-	end + 1 to: size do: [ :old |
-			(tuples at: old) ifNotNil: [ :tuple |
-					position := position + 1.
-					kept at: position put: tuple ] ].
-	tuples := kept.
-	size := position.
-	holes := 0.
-	marks := newMarks.
-	keyIndex
-		reset;
-		catchUp.
-	indexes do: [ :each |
-			each
-				reset;
-				catchUp ]
+			newMarks addLast: kept size ].
+	self positionsFrom: end + 1 to: size do: [ :each | kept addLast: each ].
+	self keepOnly: kept.
+	marks := newMarks
 ]
 
 { #category : 'accessing' }
@@ -137,15 +137,18 @@ DLTable >> distinctFrom: found in: seen [
 DLTable >> distinctIn: aColumn [
 	"About how many different values the column has. A large table is judged by 1000 of its tuples, taken here and there."
 
-	| values seen |
+	| store values seen |
+	store := stores at: aColumn.
 	values := Set new.
 	seen := 0.
 	1 to: (size min: 1000) do: [ :each |
-			(tuples at: (size <= 1000
-					  ifTrue: [ each ]
-					  ifFalse: [ each * 1299709 \\ size + 1 ])) ifNotNil: [ :tuple |
+			| position |
+			position := size <= 1000
+				            ifTrue: [ each ]
+				            ifFalse: [ each * 1299709 \\ size + 1 ].
+			(self isHole: position) ifFalse: [
 					seen := seen + 1.
-					values add: (tuple at: aColumn) ] ].
+					values add: (store at: position) ] ].
 	^ size <= 1000
 		  ifTrue: [ values size max: 1 ]
 		  ifFalse: [ self distinctFrom: values size in: seen ]
@@ -176,13 +179,33 @@ DLTable >> endOfRound: anInteger [
 { #category : 'enumerating' }
 DLTable >> from: aPosition do: aBlock [
 
-	aPosition to: size do: [ :position | (tuples at: position) ifNotNil: [ :tuple | aBlock value: tuple ] ]
+	aPosition to: size do: [ :position | (self tupleAt: position) ifNotNil: [ :tuple | aBlock value: tuple ] ]
+]
+
+{ #category : 'testing' }
+DLTable >> hasHoles [
+
+	^ holes > 0
 ]
 
 { #category : 'removing' }
 DLTable >> hasManyHoles [
 
 	^ holes > 64 and: [ holes * 2 > size ]
+]
+
+{ #category : 'private' }
+DLTable >> hold: anInteger [
+	"Have places for so many tuples."
+
+	stores withIndexDo: [ :store :column |
+			stores at: column put: ((store class new: anInteger)
+					 replaceFrom: 1
+					 to: size
+					 with: store
+					 startingAt: 1;
+					 yourself) ].
+	capacity := anInteger
 ]
 
 { #category : 'testing' }
@@ -199,6 +222,7 @@ DLTable >> indexOn: someColumns [
 	^ indexes detect: [ :each | each columns = someColumns ] ifNone: [
 			  indexes add: ((DLIndex on: self columns: someColumns)
 					   catchUp;
+					   trim;
 					   yourself) ]
 ]
 
@@ -215,9 +239,33 @@ DLTable >> isEmpty [
 ]
 
 { #category : 'testing' }
+DLTable >> isHole: aPosition [
+	"Was the tuple of the position removed?"
+
+	^ keyIndex isHole: aPosition
+]
+
+{ #category : 'testing' }
 DLTable >> isNotEmpty [
 
 	^ self isEmpty not
+]
+
+{ #category : 'private' }
+DLTable >> keepOnly: somePositions [
+
+	capacity := somePositions size max: 16.
+	stores withIndexDo: [ :store :column |
+			| kept |
+			kept := store class new: capacity.
+			somePositions withIndexDo: [ :old :new | kept at: new put: (store at: old) ].
+			stores at: column put: kept ].
+	size := somePositions size.
+	holes := 0.
+	self allIndexesDo: [ :each |
+			each
+				reset;
+				catchUp ]
 ]
 
 { #category : 'rounds' }
@@ -252,7 +300,14 @@ DLTable >> matchesFor: someColumns [
 DLTable >> positionOf: aTuple [
 	"Answer the position of the tuple, or 0."
 
-	^ keyIndex positionOf: aTuple hash: (keyIndex hashOfTuple: aTuple)
+	^ keyIndex positionOf: aTuple hash: (keyIndex hashOfKey: aTuple)
+]
+
+{ #category : 'private' }
+DLTable >> positionsFrom: aPosition to: anotherPosition do: aBlock [
+	"Give the positions between these two that are no holes."
+
+	aPosition to: anotherPosition do: [ :each | (self isHole: each) ifFalse: [ aBlock value: each ] ]
 ]
 
 { #category : 'printing' }
@@ -271,7 +326,8 @@ DLTable >> remove: aTuple [
 
 	| position |
 	(position := self positionOf: aTuple) = 0 ifTrue: [ ^ false ].
-	tuples at: position put: nil.
+	stores do: [ :each | each at: position put: 0 ].
+	self allIndexesDo: [ :each | each forget: position ].
 	holes := holes + 1.
 	^ true
 ]
@@ -280,12 +336,12 @@ DLTable >> remove: aTuple [
 DLTable >> reset [
 	"Forget the tuples, and keep the indexes: a plan holds them."
 
-	tuples := Array new: 16.
+	capacity := 16.
+	1 to: arity do: [ :each | stores at: each put: (WordArray new: capacity) ].
 	size := 0.
 	holes := 0.
 	marks := OrderedCollection new.
-	keyIndex reset.
-	indexes do: [ :each | each reset ]
+	self allIndexesDo: [ :each | each reset ]
 ]
 
 { #category : 'rounds' }
@@ -305,6 +361,7 @@ DLTable >> roundOf: aPosition [
 DLTable >> setArity: anInteger [
 
 	arity := anInteger.
+	stores := Array new: arity.
 	keyIndex := DLIndex on: self columns: (1 to: arity) asArray.
 	indexes := OrderedCollection new.
 	self reset
@@ -318,8 +375,39 @@ DLTable >> size [
 ]
 
 { #category : 'accessing' }
-DLTable >> tuples [
-	"The tuples by position, holes included. Only the first #size places count."
+DLTable >> stores [
+	"For each column, its values by position. Only the first #size places count, and those of the holes do not. I put other collections in this Array when I grow, and never another Array in its place."
 
-	^ tuples
+	^ stores
+]
+
+{ #category : 'removing' }
+DLTable >> trim [
+	"Give back the places that wait for more tuples. The next addition has to copy everything once, so I am sent at the end of an evaluation, not after each change."
+
+	capacity - size > (size // 8 + 16) ifTrue: [ self hold: size ].
+	self allIndexesDo: [ :each | each trim ]
+]
+
+{ #category : 'accessing' }
+DLTable >> tupleAt: aPosition [
+	"Answer a new Array with the values at the position, or nil for a hole."
+
+	| tuple |
+	(self isHole: aPosition) ifTrue: [ ^ nil ].
+	tuple := Array new: arity.
+	1 to: arity do: [ :each | tuple at: each put: ((stores at: each) at: aPosition) ].
+	^ tuple
+]
+
+{ #category : 'adding' }
+DLTable >> widen: aColumn [
+	"The column gets a value that is no number of 32 bits: from now on it takes any object."
+
+	^ stores at: aColumn put: ((Array new: capacity)
+			   replaceFrom: 1
+			   to: size - 1
+			   with: (stores at: aColumn)
+			   startingAt: 1;
+			   yourself)
 ]

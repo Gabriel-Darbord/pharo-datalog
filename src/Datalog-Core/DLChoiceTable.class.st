@@ -36,21 +36,11 @@ DLChoiceTable >> add: aTuple [
 	^ true
 ]
 
-{ #category : 'removing' }
-DLChoiceTable >> compact [
+{ #category : 'private' }
+DLChoiceTable >> allIndexesDo: aBlock [
 
-	super compact.
-	choices do: [ :each |
-			each
-				reset;
-				catchUp ]
-]
-
-{ #category : 'initialization' }
-DLChoiceTable >> reset [
-
-	super reset.
-	choices do: [ :each | each reset ]
+	super allIndexesDo: aBlock.
+	choices do: aBlock
 ]
 
 { #category : 'initialization' }

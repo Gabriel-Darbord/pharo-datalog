@@ -52,17 +52,17 @@ DLAtomStep >> single: aBoolean [
 	single := aBoolean
 ]
 
-{ #category : 'evaluating' }
-DLAtomStep >> take: aTuple into: aFrame [
-	"Put the new values in the frame. Answer false when the tuple does not match."
+{ #category : 'running' }
+DLAtomStep >> take: aPosition from: someStores into: aFrame [
+	"Put the new values of the tuple at the position in the frame. Each store has the values of a column. Answer false when the tuple does not match."
 
 	1 to: pairs size do: [ :each |
 			| pair one other |
 			pair := pairs at: each.
-			one := aTuple at: pair key.
-			other := aTuple at: pair value.
+			one := (someStores at: pair key) at: aPosition.
+			other := (someStores at: pair value) at: aPosition.
 			(one == other or: [ one = other ]) ifFalse: [ ^ false ] ].
-	1 to: columns size do: [ :each | aFrame at: (registers at: each) put: (aTuple at: (columns at: each)) ].
+	1 to: columns size do: [ :each | aFrame at: (registers at: each) put: ((someStores at: (columns at: each)) at: aPosition) ].
 	^ true
 ]
 

@@ -678,6 +678,14 @@ DLRelation >> takePending [
 	change catchUp
 ]
 
+{ #category : 'evaluation' }
+DLRelation >> trim [
+	"No more facts are expected soon."
+
+	table trim.
+	given trim
+]
+
 { #category : 'facts' }
 DLRelation >> tupleFrom: aFact [
 	"A copy: what happens to the collection later does not change the fact."
