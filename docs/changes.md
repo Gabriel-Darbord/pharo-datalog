@@ -28,8 +28,9 @@ A change costs nothing by itself. The next question brings up to date only the r
 
 So a removed fact leaves no answer behind, not even one of two facts that only prove each other.
 
-A relation is computed again from nothing in two cases: more than half of it was taken out, or its rules count or sum over
-what changed.
+A relation is computed again from nothing in three cases: more than half of it was taken out, its rules count or sum over
+what changed, or it keeps [only the best facts](rules.md#only-the-best-facts) or
+[one fact for each key](rules.md#one-fact-for-each-key). In the last case, another fact can be chosen.
 
 ## What can be removed
 

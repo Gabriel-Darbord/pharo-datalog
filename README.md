@@ -80,10 +80,10 @@ To load less, or more, name the groups with `load:`.
 
 - **A plain loop**, when the answer does not call itself again. `select:` and `collect:` are shorter, and every reader
   knows them. A loop with a list of what is left to visit is also better for one simple search that must be as fast as
-  possible: it takes less memory than the engine, and often less time.
-- **A Prolog**, when an answer is a structure that the search builds, such as a list, a plan or a parse tree, or when you
-  want the first answer and not all of them. Look at [noha/Prolog](https://github.com/noha/Prolog),
-  [SOUL](https://github.com/Ducasse/SOUL) and [SmallKanren](https://github.com/emdonahue/SmallKanren).
+  possible: it often takes less time and less memory than the engine.
+- **A Prolog**, when you want the first answer and not all of them, or when the search builds large structures, such as a
+  plan or a parse tree. [Records](docs/records.md) can hold them here too, but every step of the search is a fact that
+  stays. Look at [noha/Prolog](https://github.com/noha/Prolog), [SOUL](https://github.com/Ducasse/SOUL) and [SmallKanren](https://github.com/emdonahue/SmallKanren).
 - **Soufflé itself**, for many millions of facts that are not in an image.
 
 Datalog is good at the rest: rules that need each other, in any order, that always end and give each answer once. When a
@@ -92,14 +92,17 @@ error names the rule.
 
 ## What it does not cover
 
-- These parts of Soufflé: components, records, sum types, choice, subsumption, lattices, functors in C++, included files
-  and the preprocessor. A text that uses one is refused, with the name of the part.
+- These parts of Soufflé: functors in C++, lattices, files of SQLite, and the form `rfc4180` of CSV. A text that uses one is
+  refused, with the name of the part.
 - Facts that stay after the image is closed. A relation can read and write files of facts, but it is no database.
 - Evaluation on several processors.
 
 ## Documentation
 
-- [Rules](docs/rules.md): in Pharo and as text, negation, computed values, aggregates, errors, and the limit.
+- [Rules](docs/rules.md): in Pharo and as text, negation, computed values, aggregates, the best facts,
+  errors, and the limit.
+- [Records and sum types](docs/records.md): values made of other values, in rules, in Pharo and in files.
+- [Components and files](docs/components.md): a large program in parts, `.include`, and the preprocessor.
 - [Facts from objects](docs/facts.md): relations made from collections and blocks, and what happens when an object changes.
 - [Questions](docs/questions.md): what is computed for a question, and the plan.
 - [Proofs](docs/proofs.md): why a fact is an answer.
@@ -111,4 +114,5 @@ error names the rule.
 - [Development](docs/development.md): how the engine is made, and how it is tested.
 
 [CHANGELOG.md](CHANGELOG.md) says what changed. The licence is [MIT](LICENSE). The programs in `tests/souffle` come from
-Soufflé, and [keep their own licence](tests/souffle/README.md).
+Soufflé, and [keep their own licence](tests/souffle/README.md). So does [cclyzer++](tests/cclyzerpp/README.md), in
+`tests/cclyzerpp`.

@@ -38,7 +38,7 @@ jobs:
         shell: bash
         env:
           DATALOG_RANDOM_PROGRAMS: 5000
-        timeout-minutes: 20
+        timeout-minutes: 30
 
   # The one check to require: it passes when every job above passed, or was
   # skipped because the change touches nothing it checks. A skipped matrix job

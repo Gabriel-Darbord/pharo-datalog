@@ -38,4 +38,4 @@ jobs:
         shell: bash
         env:
           DATALOG_RANDOM_PROGRAMS: 5000
-        timeout-minutes: 20
+        timeout-minutes: 30
