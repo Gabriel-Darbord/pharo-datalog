@@ -22,7 +22,7 @@ BaselineOfDatalog >> baseline: spec [
 			spec
 				package: 'Datalog-Core';
 				package: 'Datalog-Tests' with: [ spec requires: #( 'Datalog-Core' ) ];
-				package: 'Datalog-Souffle-Tests' with: [ spec requires: #( 'Datalog-Core' ) ].
+				package: 'Datalog-Souffle-Tests' with: [ spec requires: #( 'Datalog-Core' 'Datalog-Tests' ) ].
 			spec
 				group: 'Core' with: #( 'Datalog-Core' );
 				group: 'default' with: #( 'Core' );
