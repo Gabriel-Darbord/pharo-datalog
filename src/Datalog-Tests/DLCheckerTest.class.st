@@ -54,6 +54,15 @@ DLCheckerTest >> testEqualityBinds [
 ]
 
 { #category : 'tests' }
+DLCheckerTest >> testEqualityOfTwoVariablesWithoutValue [
+
+	program addString: '.decl r(x:number) .decl e(x:number)
+r(1) :- x = y.
+r(n) :- e(n), m = k.'.
+	self should: [ program check ] report: #( ungrounded ungrounded ungrounded ungrounded )
+]
+
+{ #category : 'tests' }
 DLCheckerTest >> testEverythingIsReportedAtOnce [
 
 	program rule: [ :a :b |
@@ -79,6 +88,34 @@ DLCheckerTest >> testNegationThatDependsOnItself [
 					((self at: 'p') @ { a }).
 					((self at: 'q') @ { a }) not } ].
 	self should: [ program check ] report: #( stratification )
+]
+
+{ #category : 'tests' }
+DLCheckerTest >> testTargetHasItsOwnVariable [
+	"The `y` of the target is not the one of `p(y)`, as in Souffle."
+
+	#( 'g = sum x * y : { q(x) }' 'g = sum y : { q(x), y < x }' 'g = min y : { q(_) }' 'g = sum x : { q(x), x < sum y : { q(_) } }'
+	   'h = sum y : { p(y) }, g = sum x * y : { q(x) }, h > 0' ) do: [ :body |
+			| wrong |
+			wrong := DLProgram fromString: '.decl p(n:number) .decl q(n:number) .decl pair(a:number, b:number)
+pair(y, g) :- p(y), ' , body , '.'.
+			[
+				wrong check.
+				self fail: body ]
+				on: DLProgramError
+				do: [ :error |
+						self assert: (error problems collect: [ :each | each kind ]) asArray equals: #( ungrounded ).
+						self assert: error problems first place line equals: 2.
+						self assert: (error messageText endsWith: 'Nothing inside the aggregate gives a value to y') ] ]
+]
+
+{ #category : 'tests' }
+DLCheckerTest >> testTargetWithAValueFromInside [
+
+	program addString: 'p(2). p(3). q(1). q(5).
+pair(y, g) :- p(y), g = sum z : { q(x), z = x * y }.
+q(g) :- g = sum y : { p(y), p(_) }.'.
+	self assert: 'pair' gives: #( #( 2 12 ) #( 3 18 ) )
 ]
 
 { #category : 'tests' }

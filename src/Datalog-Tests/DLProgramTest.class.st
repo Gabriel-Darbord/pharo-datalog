@@ -242,6 +242,25 @@ DLProgramTest >> testGrowthHasALimit [
 ]
 
 { #category : 'tests - values' }
+DLProgramTest >> testGrowthOfRulesThatTakeTurns [
+	"In each second round, only the rule that makes no value gives a fact. The error still names the other one."
+
+	program addString: '.decl even(n) .decl odd(n)
+even(0).
+odd(n + 1) :- even(n).
+even(n) :- odd(n).'.
+	#( 100 101 ) do: [ :limit |
+			| limited |
+			limited := program copyWithoutAnswers.
+			limited growthLimit: limit.
+			[
+				limited compute.
+				self fail ]
+				on: DLGrowthError
+				do: [ :error | self assert: error rules asArray equals: { program rules first } ] ]
+]
+
+{ #category : 'tests - values' }
 DLProgramTest >> testGrowthThatEnds [
 
 	| number |

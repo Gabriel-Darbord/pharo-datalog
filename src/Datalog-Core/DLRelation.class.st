@@ -317,6 +317,13 @@ DLRelation >> kinds [
 	^ kinds ifNil: [ kinds := columns collect: [ :each | program types kindOf: each typeName ] ]
 ]
 
+{ #category : 'testing' }
+DLRelation >> makesValues [
+	"Can a rule find values here that were nowhere before?"
+
+	^ false
+]
+
 { #category : 'planning' }
 DLRelation >> matchesFor: someColumns [
 	"About how many facts have given values in the columns."

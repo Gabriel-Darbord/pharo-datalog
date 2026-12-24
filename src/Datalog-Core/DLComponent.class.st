@@ -51,13 +51,14 @@ DLComponent >> aggregatedRelations [
 
 { #category : 'computing' }
 DLComponent >> checkGrowth [
+	"When none of the rules that make values gave something in this round, I wait for the next one, to name the right rules. Without end, there is one."
 
-	| count growing |
-	count := relations sum: [ :each | each table count ].
-	(count > program growthLimit and: [ self makesValues ]) ifFalse: [ ^ self ].
+	| growing |
+	(relations sum: [ :each | each table count ]) > program growthLimit ifFalse: [ ^ self ].
 	growing := clauses select: [ :each |
 			           (self isMaking: each) and: [
 				           (self ownPositionsIn: each) isNotEmpty and: [ (program relationNamed: each head relationName) growth hasNews ] ] ].
+	growing ifEmpty: [ ^ self ].
 	DLGrowthError new
 		rules: (growing collect: [ :each | each rule ] as: OrderedCollection) removeDuplicates;
 		signal: (String streamContents: [ :stream |
@@ -170,8 +171,11 @@ DLComponent >> isComputed [
 
 { #category : 'testing' }
 DLComponent >> isMaking: aClause [
+	"Can the clause give values that were nowhere before?"
 
-	aClause nodesDo: [ :each | (each isCall or: [ each isCounter ]) ifTrue: [ ^ true ] ].
+	aClause nodesDo: [ :each |
+			(each isCall or: [ each isCounter or: [ each isAtom and: [ (program relationNamed: each relationName) makesValues ] ] ])
+				ifTrue: [ ^ true ] ].
 	^ false
 ]
 
@@ -186,13 +190,6 @@ DLComponent >> isTouched [
 
 	^ (relations anySatisfy: [ :each | each change hasGivenNews ]) or: [
 		  self usedRelations anySatisfy: [ :each | each change isEffective ] ]
-]
-
-{ #category : 'testing' }
-DLComponent >> makesValues [
-	"Can a round give a fact with a value that was nowhere before? Then the rounds may never end."
-
-	^ clauses anySatisfy: [ :each | (self ownPositionsIn: each) isNotEmpty and: [ self isMaking: each ] ]
 ]
 
 { #category : 'updating' }

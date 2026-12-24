@@ -143,6 +143,54 @@ DLComputedRelationTest >> testCannotBeListed [
 ]
 
 { #category : 'tests' }
+DLComputedRelationTest >> testGrowthHasALimit [
+
+	| next number |
+	next := program computedRelation: 'next' columns: #( n next ).
+	next from: #( n ) by: [ :n | { (n + 1) } ].
+	number := program relation: 'number' columns: #( n ).
+	number add: #( 0 ).
+	program rule: [ :a :b |
+			number @ { b } if: {
+					(number @ { a }).
+					(next @ {
+						 a.
+						 b }) } ].
+	program growthLimit: 100.
+	[
+		number size.
+		self fail ]
+		on: DLGrowthError
+		do: [ :error | self assert: error rules asArray equals: { program rules first } ]
+]
+
+{ #category : 'tests' }
+DLComputedRelationTest >> testGrowthNeedsNewValues [
+	"A block that only says yes or no, or gives one collection, makes no value without end."
+
+	| number small step |
+	small := program computedRelation: 'small' columns: #( n ).
+	small from: #( n ) by: [ :n | n <= 200 ].
+	step := program computedRelation: 'step' columns: #( from to ).
+	step from: #(  ) by: [
+			(0 to: 299) collect: [ :each |
+					{
+						each.
+						(each + 1) } ] ].
+	number := program relation: 'number' columns: #( n ).
+	number add: #( 0 ).
+	program rule: [ :a :b |
+			number @ { b } if: {
+					(number @ { a }).
+					(step @ {
+						 a.
+						 b }).
+					(small @ { b }) } ].
+	program growthLimit: 100.
+	self assert: number size equals: 201
+]
+
+{ #category : 'tests' }
 DLComputedRelationTest >> testMissingValue [
 
 	| parent answer other |

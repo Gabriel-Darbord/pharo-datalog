@@ -91,7 +91,8 @@ the first question says so. Each variable of a negation needs a value from anoth
 - Integers have no limit. `program wordSize: 32` makes them wrap around as in Soufflé.
 - A block can take and give any object. It must answer the same thing each time for the same values, because the engine
   asks when it wants and as often as it wants.
-- An error, such as a division by zero, is a `DLEvaluationError` that names the rule.
+- An error of the arithmetic, such as a division by zero, is a `DLEvaluationError` that names the rule. A column without a
+  type can have objects that do not understand an operation. Then, and when a block fails, the error is the one of Pharo.
 
 ## Aggregates
 
@@ -108,6 +109,9 @@ program ask: 'total(s, t)'
 There are `count`, `sum`, `min`, `max` and `mean`. In Pharo they are `DLAggregate count: { … }` and
 `DLAggregate sum: p over: { … }`, and so on. Without any solution, a count and a sum are 0. The others have no value, and
 the rule gives nothing.
+
+The variables of what is summed belong to the aggregate: its body must give them a value, even when the rule has a variable
+with the same name outside. To use a value from outside, name the result in the body: `sum z : { p(x), z = x * y }`.
 
 Two facts that differ only in a `_` count as two when the body is one atom: `count : { sale(s, _, _) }` is the number of
 sales. When the body is longer, or the atom has the same variable twice, a `_` only asks that there is a value. Soufflé
@@ -130,7 +134,8 @@ For a rule written in Pharo, the error shows the rule in the place of the line.
 
 ## A program that does not end
 
-Rules that only move values from fact to fact always end. A rule that computes a value and uses its own result may not:
+Rules that only move values from fact to fact always end. A rule that computes a value and uses its own result
+may not. The value can also come from a [block](facts.md#a-block-that-computes-the-facts).
 
 ```
 number(0).

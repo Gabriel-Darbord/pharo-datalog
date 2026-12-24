@@ -136,7 +136,9 @@ DLChecker >> checkFiles [
 			program
 				relationNamed: each relationName
 				ifAbsent: [ self report: #undefinedRelation text: 'There is no relation ' , each relationName at: each ].
-			each unsupportedPart ifNotNil: [ :part | self report: #unsupported text: 'Not supported here: ' , part at: each ] ]
+			each unsupportedPart ifNotNil: [ :part | self report: #unsupported text: 'Not supported here: ' , part at: each ].
+			(each isLimit and: [ each sizeLimit isNil ]) ifTrue: [
+				self report: #syntax text: 'A size limit needs a number, as in .limitsize ' , each relationName , '(n=100)' at: each ] ]
 ]
 
 { #category : 'checking' }
@@ -194,7 +196,7 @@ DLChecker >> checkLayers [
 
 { #category : 'checking' }
 DLChecker >> checkNamesIn: aClause nodes: someNodes literals: someLiterals known: someNames [
-	"Every variable needs an atom or an equality that gives it a value. A variable of an aggregate can have it inside or outside."
+	"Every variable needs an atom or an equality that gives it a value. A variable of an aggregate can have it inside or outside, but one of its target only inside."
 
 	| known witnesses free |
 	known := self namesIn: someLiterals known: someNames excluded: nil.
@@ -214,7 +216,7 @@ DLChecker >> checkNamesIn: aClause nodes: someNodes literals: someLiterals known
 				checkNamesIn: aClause
 				nodes: each children
 				literals: (self literalsOf: each)
-				known: (self namesIn: someLiterals known: someNames excluded: each) ]
+				known: ((self namesIn: someLiterals known: someNames excluded: each) copyWithoutAll: each targetNames) ]
 ]
 
 { #category : 'checking' }
@@ -427,10 +429,12 @@ DLChecker >> report: aKind text: aString at: aNode [
 
 { #category : 'reporting' }
 DLChecker >> reportFree: aVariable in: aClause known: someNames [
-	"Give the reason. An aggregate of the clause may know the variable, and keep it for itself."
+	"Give the reason. An aggregate of the clause may know the variable, and keep it for itself. Or the rest of the clause knows it, and an aggregate has another one with its name."
 
 	| node isInside |
 	node := self placed: aVariable or: aClause.
+	((self namesIn: aClause literals known: #(  ) excluded: nil) includes: aVariable name) ifTrue: [
+		^ self report: #ungrounded text: 'Nothing inside the aggregate gives a value to ' , aVariable name at: node ].
 	isInside := false.
 	(aClause outerVariableNames includes: aVariable name) ifTrue: [
 			aClause nodesDo: [ :each |

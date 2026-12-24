@@ -99,6 +99,12 @@ DLComputedRelation >> isReadyWith: someColumns [
 	^ true
 ]
 
+{ #category : 'testing' }
+DLComputedRelation >> makesValues [
+
+	^ ways anySatisfy: [ :each | each makesValues ]
+]
+
 { #category : 'planning' }
 DLComputedRelation >> matchesFor: someColumns [
 

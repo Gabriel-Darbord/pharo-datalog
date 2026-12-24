@@ -176,6 +176,8 @@ DLParser >> parseAggregate [
 	| start targets hasTarget body |
 	self seesFunctorWithNameOfAggregate ifTrue: [
 			start := self next.
+			(DLFunctor names includes: start value) ifFalse: [
+				self refuse: start value , ' is an aggregate, and needs a body in { }' kind: #syntax at: start ].
 			^ self call: start value with: self parseArguments at: start ].
 	start := self next.
 	targets := (self sees: ':')
@@ -587,7 +589,7 @@ DLParser >> parseUseOfFiles: aKind [
 					| name |
 					name := self name.
 					self expect: '='.
-					parameters at: name put: self next value ].
+					parameters at: name put: self next value asString ].
 			self expect: ')' ].
 	names do: [ :each |
 			self

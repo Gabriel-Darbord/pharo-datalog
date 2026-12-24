@@ -33,6 +33,15 @@ a(127.0.0.1). a(255.255.255.255).'.
 ]
 
 { #category : 'tests' }
+DLParserTest >> testAggregateWithoutBody [
+
+	self
+		should: '.decl a(n:number)
+a(n) :- a(m), n = count(m, 1).'
+		reportAt: { (#syntax -> (2 @ 19)) }
+]
+
+{ #category : 'tests' }
 DLParserTest >> testAggregates [
 
 	program addString: '.decl b(x:symbol, n:number)
@@ -157,6 +166,19 @@ a(1).
 b(x), c(x + 1) :- a(x).'.
 	self assert: 'b' gives: #( #( 1 ) ).
 	self assert: 'c' gives: #( #( 2 ) )
+]
+
+{ #category : 'tests' }
+DLParserTest >> testSizeLimitWithoutNumber [
+
+	#( '.limitsize a' '.limitsize a(n=x)' ) do: [ :directive |
+		self should: [ (DLProgram fromString: '.decl a(n:number) ' , directive) check ] report: #( syntax ) ]
+]
+
+{ #category : 'tests' }
+DLParserTest >> testUnknownWayToWrite [
+
+	self should: [ (DLProgram fromString: '.decl a(n:number) .output a(IO=2)') check ] report: #( unsupported )
 ]
 
 { #category : 'tests' }

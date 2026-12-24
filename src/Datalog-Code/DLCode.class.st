@@ -206,7 +206,7 @@ DLCode >> methods [
 
 { #category : 'questions' }
 DLCode >> methodsReachedFrom: aMethod [
-	"Which methods can run when this one runs? A message can reach every method with its selector, so there are too many, never too few, but for `perform:`."
+	"Which methods can run when this one runs? A message, or a symbol such as the one in `collect: #name`, can call every method with its selector. So there are too many, never too few, but for a selector that none of these methods names, and what the virtual machine sends by itself."
 
 	^ self ask: [ :m |
 			  (self relationNamed: 'reaches') @ {
@@ -267,11 +267,11 @@ overrides(m, o) :- method(m, c, s), inherits(c, a), method(o, a, s).
 
 implemented(s) :- method(_, _, s).
 
-// The messages. Nobody knows the class of the receiver before the program runs. So a message can call every method with its selector.
-calls(m, n) :- sends(m, s), method(n, _, s).
+// The calls. Nobody knows the class of the receiver before the program runs. So a message can call every method with its selector. A symbol can do so too: `collect: #name` sends it later.
+calls(m, n) :- names(m, s), method(n, _, s).
 
-reachesSelector(m, s) :- sends(m, s).
-reachesSelector(m, s) :- reachesSelector(m, t), method(n, _, t), sends(n, s).
+reachesSelector(m, s) :- names(m, s).
+reachesSelector(m, s) :- reachesSelector(m, t), method(n, _, t), names(n, s).
 reaches(m, n) :- reachesSelector(m, s), method(n, _, s).
 
 // The packages. One uses another when it names a class of it, inherits from one, takes a trait, or extends a class.

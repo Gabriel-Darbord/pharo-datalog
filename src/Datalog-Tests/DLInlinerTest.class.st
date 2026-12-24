@@ -53,3 +53,19 @@ differ(x, y) :- x != y.
 c(x, y) :- a(x), a(y), differ(x, y).'.
 	self assert: 'c' gives: #( #( 1 2 ) #( 2 1 ) )
 ]
+
+{ #category : 'tests' }
+DLInlinerTest >> testWrongNumberOfArgumentsInAHead [
+
+	program := DLProgram fromString: '.decl near(a:number, b:number) inline
+.decl p(a:number, b:number)
+near(a) :- true.
+p(1, 2) :- !near(1, 2).'.
+	self
+		assert: ([
+				 program check.
+				 #(  ) ]
+				 on: DLProgramError
+				 do: [ :error | error problems collect: [ :each | each kind ] as: Set ])
+		equals: #( arity ) asSet
+]

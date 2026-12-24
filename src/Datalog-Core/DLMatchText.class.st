@@ -22,11 +22,11 @@ DLMatchText >> initialize [
 
 { #category : 'evaluating' }
 DLMatchText >> matcherFor: aString [
-	"Nil when it is no regular expression."
+	"Nil when it is no regular expression. The reader of Pharo says so with an error of its own, or fails, as for `[[::]]`."
 
 	^ matchers at: aString ifAbsentPut: [
 			  [ (self translated: aString) asRegex ]
-				  on: RegexError
+				  on: Error
 				  do: [ :error |
 						  DLWarning signal: aString printString , ' is not a regular expression: ' , error messageText.
 						  nil ] ]

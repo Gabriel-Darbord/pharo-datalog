@@ -92,7 +92,7 @@ DLLowering >> lowerAggregateOf: anEquality in: someLiterals known: someNames use
 	| aggregate outside own locals settled witnesses body copies names |
 	aggregate := anEquality right.
 	outside := self namesIn: someLiterals known: someNames excluded: aggregate.
-	own := aggregate target ifNil: [ #(  ) ] ifNotNil: [ :target | target variableNames ].
+	own := aggregate targetNames.
 	locals := aggregate variableNames select: [ :each | (own includes: each) or: [ (outside includes: each) not ] ].
 	names := self new: locals.
 	result add: (anEquality left is: (self

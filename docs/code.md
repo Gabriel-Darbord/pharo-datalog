@@ -35,10 +35,11 @@ code unreachedMethodsOf: 'Datalog-Core'
 Two things to know about the answers:
 
 - Nobody knows the class of a receiver before the program runs. So a message counts as a call of every method with its
-  selector. `methodsReachedFrom:` answers too many methods, never too few, except for what `perform:` sends with a selector
-  that is made at run time.
-- `unreachedMethodsOf:` finds groups of methods that only call each other. A look for senders does not. A symbol in a method
-  counts as a call. But a method that is called from outside the image, or by a selector made at run time, is in the answer
+  selector. A symbol in a method counts too, because `collect: #name` sends it later. `methodsReachedFrom:` answers too many
+  methods, never too few, with two exceptions: a selector that none of these methods names, because it is made at run time or
+  comes from somewhere else, and what the virtual machine sends by itself, such as `doesNotUnderstand:`.
+- `unreachedMethodsOf:` finds groups of methods that only call each other. A look for senders does not. A symbol counts as
+  a call here too. But a method that is called from outside the image, or by a selector made at run time, is in the answer
   too: read before you delete.
 
 ## The relations
@@ -64,7 +65,7 @@ Rules, which you can read in `DLCode >> #ruleText`:
 | `inherits(class, ancestor)` | |
 | `defines(class, selector)`, `understands(class, selector, method)`, `inheritsMethod(class, method)` | |
 | `overrides(method, overridden)`, `implemented(selector)` | |
-| `calls(method, called)`, `reaches(method, reached)`, `reachesSelector(method, selector)` | a message can call every method with its selector |
+| `calls(method, called)`, `reaches(method, reached)`, `reachesSelector(method, selector)` | a message, or a symbol, can call every method with its selector |
 | `uses(package, used)`, `dependsOn(package, needed)`, `circle(package, other)` | by a class that is named, inherited or extended, or a trait |
 | `lacks(class, selector)`, `incomplete(class, selector)` | |
 | `wanted(package, method)`, `live(package, method)`, `unreached(package, method)` | called from outside; called at all; not called |

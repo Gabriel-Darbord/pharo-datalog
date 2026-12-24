@@ -47,7 +47,7 @@ DLCodeTest >> methodsReachedFrom: aMethod [
 	selectors := Set new.
 	waiting := OrderedCollection with: aMethod.
 	[ waiting isEmpty ] whileFalse: [
-			waiting removeFirst messages do: [ :selector |
+			(code selectorsNamedBy: waiting removeFirst) do: [ :selector |
 					(selectors includes: selector) ifFalse: [
 							selectors add: selector.
 							(implementors at: selector ifAbsent: [ #(  ) ]) do: [ :each |
@@ -158,6 +158,19 @@ DLCodeTest >> testReachedMethods [
 	| start |
 	start := DLCodeSample methods first.
 	self assertCollection: (code methodsReachedFrom: start) hasSameElements: (self methodsReachedFrom: start)
+]
+
+{ #category : 'tests' }
+DLCodeTest >> testReachedThroughASymbol [
+
+	| start reached |
+	start := DLCodeSymbolSample >> #sampleSymbolIn:.
+	reached := DLCodeSymbolSample >> #sampleReached.
+	self assertCollection: (code methodsReachedFrom: start) includesAll: { reached }.
+	self assert: (code holds: [
+				 (code relationNamed: 'calls') @ {
+					 start.
+					 reached } ])
 ]
 
 { #category : 'tests' }

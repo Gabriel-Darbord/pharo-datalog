@@ -193,6 +193,13 @@ DLAggregate >> target [
 	^ target
 ]
 
+{ #category : 'accessing' }
+DLAggregate >> targetNames [
+	"The variables of my target are mine: outside of me, the same names are other variables."
+
+	^ target ifNil: [ #(  ) ] ifNotNil: [ target variableNames ]
+]
+
 { #category : 'typing' }
 DLAggregate >> typedAs: aKind [
 

@@ -126,9 +126,11 @@ DLInliner >> isOpen: aClause [
 
 { #category : 'testing' }
 DLInliner >> isOpenAtom: anAtom [
-	"With a wrong number of arguments, there is nothing to put in its place."
+	"With a wrong number of arguments, here or in a head, there is nothing to put in its place."
 
-	^ (open includesKey: anAtom relationName) and: [ (program relationNamed: anAtom relationName) arity = anAtom arity ]
+	^ (open includesKey: anAtom relationName) and: [
+			  (program relationNamed: anAtom relationName) arity = anAtom arity and: [
+				  (open at: anAtom relationName) allSatisfy: [ :each | each head arity = anAtom arity ] ] ]
 ]
 
 { #category : 'computing' }

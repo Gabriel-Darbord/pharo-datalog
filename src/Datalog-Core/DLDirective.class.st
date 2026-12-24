@@ -32,6 +32,12 @@ DLDirective >> isForTerminal [
 	^ (self parameterAt: 'IO' ifAbsent: [ 'file' ]) beginsWith: 'stdout'
 ]
 
+{ #category : 'testing' }
+DLDirective >> isLimit [
+
+	^ kind = #limitsize
+]
+
 { #category : 'accessing' }
 DLDirective >> kind [
 	"#input, #output, #printsize or #limitsize."
@@ -63,6 +69,15 @@ DLDirective >> setKind: aSymbol relationName: aString parameters: aDictionary [
 	kind := aSymbol.
 	relationName := aString.
 	parameters := aDictionary
+]
+
+{ #category : 'accessing' }
+DLDirective >> sizeLimit [
+	"The number of a `.limitsize`, or nil when it has none."
+
+	| text |
+	text := self parameterAt: 'n' ifAbsent: [ '' ].
+	^ (text isNotEmpty and: [ text isAllDigits ]) ifTrue: [ text asInteger ]
 ]
 
 { #category : 'testing' }

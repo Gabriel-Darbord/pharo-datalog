@@ -108,11 +108,12 @@ DLTypeChecker >> visitCast: aCast [
 
 { #category : 'visiting' }
 DLTypeChecker >> visitComparison: aComparison [
-	"When a type is not clear, the terms themselves are reported."
+	"When a type is not clear, the terms themselves are reported. Without any type, nothing binds them, and this is reported too."
 
 	| left right |
 	left := typing typesOf: aComparison left.
 	right := typing typesOf: aComparison right.
+	(left isNil or: [ right isNil ]) ifTrue: [ ^ self ].
 	(left size = 1 and: [ right size = 1 ]) ifFalse: [ ^ self ].
 	(aComparison isOrder and: [ (left anyOne isEquivalentTo: right anyOne) not ]) ifTrue: [
 		^ self report: aComparison reason: 'compares different types' ].

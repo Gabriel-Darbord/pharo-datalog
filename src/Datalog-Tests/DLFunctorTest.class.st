@@ -109,16 +109,17 @@ DLFunctorTest >> testUnsignedWrapsAround [
 { #category : 'tests' }
 DLFunctorTest >> testWrongRegularExpressionMatchesNothing [
 
-	| warned |
-	warned := false.
-	program addString: '.decl a(s:symbol)
+	#( '(' '[[::]]' ) do: [ :pattern |
+			| wrong warned |
+			warned := false.
+			wrong := DLProgram fromString: '.decl a(s:symbol)
 .decl m(s:symbol)
 a("a").
-m(s) :- a(s), match("(", s).'.
-	[ self assert: 'm' gives: #(  ) ]
-		on: DLWarning
-		do: [ :warning |
-				warned := true.
-				warning resume ].
-	self assert: warned
+m(s) :- a(s), match("' , pattern , '", s).'.
+			[ self assertEmpty: (wrong ask: 'm(s)') ]
+				on: DLWarning
+				do: [ :warning |
+						warned := true.
+						warning resume ].
+			self assert: warned ]
 ]

@@ -72,6 +72,13 @@ DLWay >> in: aRelation [
 	^ self class of: aRelation from: columns by: block
 ]
 
+{ #category : 'testing' }
+DLWay >> makesValues [
+	"What I answer without a key is one collection, and with all the columns only yes or no."
+
+	^ columns isNotEmpty and: [ others isNotEmpty ]
+]
+
 { #category : 'initialization' }
 DLWay >> setRelation: aRelation columns: someColumns block: aBlock [
 
