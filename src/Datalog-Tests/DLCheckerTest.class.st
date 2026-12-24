@@ -4,8 +4,9 @@ I test that a wrong program is refused, with what is wrong and where.
 Class {
 	#name : 'DLCheckerTest',
 	#superclass : 'DLTestCase',
-	#category : 'Datalog-Tests',
-	#package : 'Datalog-Tests'
+	#category : 'Datalog-Tests-Core',
+	#package : 'Datalog-Tests',
+	#tag : 'Core'
 }
 
 { #category : 'accessing' }

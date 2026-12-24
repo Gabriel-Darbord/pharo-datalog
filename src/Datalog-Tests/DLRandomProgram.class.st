@@ -15,7 +15,6 @@ Class {
 		'stream',
 		'given',
 		'derived',
-		'layers',
 		'known',
 		'seed'
 	],

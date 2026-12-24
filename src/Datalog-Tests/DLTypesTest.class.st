@@ -114,6 +114,19 @@ DLTypesTest >> testUndefinedType [
 ]
 
 { #category : 'tests' }
+DLTypesTest >> testUnionInPharo [
+
+	program type: 'Small' subtypeOf: 'number'.
+	program type: 'Big' subtypeOf: 'number'.
+	program type: 'Any' unionOf: #( 'Small' 'Big' ).
+	program relation: 'small' columns: { ('n' -> 'Small') }.
+	program relation: 'any' columns: { ('n' -> 'Any') }.
+	program rule: [ :n | (program relationNamed: 'any') @ { n } if: (program relationNamed: 'small') @ { n } ].
+	(program relationNamed: 'small') add: #( 1 ).
+	self assert: 'any' gives: #( #( 1 ) )
+]
+
+{ #category : 'tests' }
 DLTypesTest >> testUnionOfMixedKinds [
 
 	self should: '.type U = number | symbol' report: #( mixedUnion )

@@ -4,8 +4,9 @@ I test that adding and removing facts gives the same answers as computing from n
 Class {
 	#name : 'DLUpdateTest',
 	#superclass : 'DLTestCase',
-	#category : 'Datalog-Tests',
-	#package : 'Datalog-Tests'
+	#category : 'Datalog-Tests-Core',
+	#package : 'Datalog-Tests',
+	#tag : 'Core'
 }
 
 { #category : 'helpers' }

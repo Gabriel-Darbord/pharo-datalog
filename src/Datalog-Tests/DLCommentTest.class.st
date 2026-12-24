@@ -67,9 +67,9 @@ DLCommentTest >> isCode: aString [
 
 { #category : 'helpers' }
 DLCommentTest >> packages [
+	"Without the benchmarks, whose example takes long."
 
-	^ PackageOrganizer default packages select: [ :each |
-		  (each name beginsWith: 'Datalog-') and: [ (each name endsWith: 'Tests') not ] ]
+	^ #( 'Datalog-Core' 'Datalog-Code' 'Datalog-Inspector' ) collect: [ :each | each asPackage ]
 ]
 
 { #category : 'tests' }

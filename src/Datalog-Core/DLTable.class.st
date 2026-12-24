@@ -214,10 +214,10 @@ DLTable >> isEmpty [
 	^ size = holes
 ]
 
-{ #category : 'indexes' }
-DLTable >> keyIndex [
+{ #category : 'testing' }
+DLTable >> isNotEmpty [
 
-	^ keyIndex
+	^ self isEmpty not
 ]
 
 { #category : 'rounds' }

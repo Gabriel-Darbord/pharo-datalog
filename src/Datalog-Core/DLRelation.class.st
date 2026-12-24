@@ -241,7 +241,7 @@ DLRelation >> growth [
 { #category : 'evaluation' }
 DLRelation >> hasPending [
 
-	^ pending isEmpty not
+	^ pending isNotEmpty
 ]
 
 { #category : 'answers' }
@@ -289,6 +289,12 @@ DLRelation >> isListable [
 	"Can I give all my facts without being asked for a value?"
 
 	^ true
+]
+
+{ #category : 'answers' }
+DLRelation >> isNotEmpty [
+
+	^ self isEmpty not
 ]
 
 { #category : 'planning' }
@@ -381,13 +387,6 @@ DLRelation >> printOn: aStream [
 DLRelation >> program [
 
 	^ program
-]
-
-{ #category : 'accessing' }
-DLRelation >> qualifiers [
-	"Words of the declaration, such as `eqrel` and `inline`."
-
-	^ qualifiers
 ]
 
 { #category : 'accessing' }

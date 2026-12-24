@@ -100,14 +100,14 @@ DLChange >> growth [
 { #category : 'testing' }
 DLChange >> hasGivenNews [
 
-	^ arrived isEmpty not or: [ left isEmpty not ]
+	^ arrived isNotEmpty or: [ left isNotEmpty ]
 ]
 
 { #category : 'testing' }
 DLChange >> isEffective [
 	"Did the relation change?"
 
-	^ added isEmpty not or: [ removed isEmpty not ]
+	^ added isNotEmpty or: [ removed isNotEmpty ]
 ]
 
 { #category : 'accessing' }

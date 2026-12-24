@@ -52,7 +52,7 @@ DLView >> includes: aTuple [
 
 	| position |
 	position := table positionOf: aTuple.
-	^ position > 0 and: [ position >= self first and: [ position <= self last ] ]
+	^ position > 0 and: [ position between: self first and: self last ]
 ]
 
 { #category : 'testing' }

@@ -7,8 +7,9 @@ Class {
 	#instVars : [
 		'program'
 	],
-	#category : 'Datalog-Tests',
-	#package : 'Datalog-Tests'
+	#category : 'Datalog-Tests-Core',
+	#package : 'Datalog-Tests',
+	#tag : 'Core'
 }
 
 { #category : 'testing' }

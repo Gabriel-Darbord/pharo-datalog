@@ -30,12 +30,6 @@ DLEmit >> setExpressions: someExpressions sink: aSink [
 	sink := aSink
 ]
 
-{ #category : 'accessing' }
-DLEmit >> sink: aSink [
-
-	sink := aSink
-]
-
 { #category : 'printing' }
 DLEmit >> way [
 

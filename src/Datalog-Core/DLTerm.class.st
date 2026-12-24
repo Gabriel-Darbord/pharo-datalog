@@ -136,13 +136,6 @@ DLTerm >> adaptToInteger: anInteger andSend: aSelector [
 ]
 
 { #category : 'converting' }
-DLTerm >> adaptToNumber: aNumber andCompare: aSelector [
-	"For a number on the left: `1 < a`."
-
-	^ self adaptToNumber: aNumber andSend: aSelector
-]
-
-{ #category : 'converting' }
 DLTerm >> adaptToNumber: aNumber andSend: aSelector [
 	"For a number on the left: `1 + a`."
 

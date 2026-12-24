@@ -61,10 +61,10 @@ DLComputedRelation >> from: someNames by: aBlock [
 
 	| numbers |
 	numbers := someNames
-		           collect: [ :name |
+		           collect: [ :label |
 				           (1 to: columns size)
-					           detect: [ :each | (columns at: each) name = name asString ]
-					           ifNone: [ DLError signal: name , ' has no column ' , name asString ] ]
+					           detect: [ :each | (columns at: each) name = label asString ]
+					           ifNone: [ DLError signal: name , ' has no column ' , label asString ] ]
 		           as: Array.
 	ways add: (DLWay of: self from: numbers by: aBlock).
 	program forgetAnswers

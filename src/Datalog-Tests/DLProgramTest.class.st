@@ -4,8 +4,9 @@ I test what follows from facts and rules: recursion, layers, aggregates, compute
 Class {
 	#name : 'DLProgramTest',
 	#superclass : 'DLTestCase',
-	#category : 'Datalog-Tests',
-	#package : 'Datalog-Tests'
+	#category : 'Datalog-Tests-Core',
+	#package : 'Datalog-Tests',
+	#tag : 'Core'
 }
 
 { #category : 'helpers' }
