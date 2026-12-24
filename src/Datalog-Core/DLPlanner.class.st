@@ -355,6 +355,11 @@ DLPlanner >> stepForComparison: aComparison [
 			^ DLCompare new
 				  left: left selector: aComparison operator asSymbol right: right;
 				  yourself ].
+	"A NaN is different from itself, but only a comparison of floats must know it."
+	(aComparison kind = #float and: [ aComparison isAboutText not ]) ifTrue: [
+			^ DLCompare new
+				  left: left selector: #'~=' right: right;
+				  yourself ].
 	aComparison isAboutText ifFalse: [
 			^ DLEqual new
 				  left: left right: right expected: false;

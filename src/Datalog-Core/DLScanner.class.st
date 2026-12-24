@@ -1,7 +1,9 @@
 "
-I cut the text of a program into words, and drop the comments.
+I cut a text into words, and drop the comments.
 
 	(DLScanner on: 'p(x) :- q(x), x > 1.') tokens
+
+I know nothing of macros and of other files: a DLSourceReader asks me for the words one after the other. For a line that begins with `#`, it asks for the rest of the line, where a few more symbols have a meaning.
 "
 Class {
 	#name : 'DLScanner',
@@ -10,7 +12,9 @@ Class {
 		'text',
 		'position',
 		'line',
-		'lineStart'
+		'lineStart',
+		'file',
+		'mode'
 	],
 	#category : 'Datalog-Core-Text',
 	#package : 'Datalog-Core',
@@ -28,6 +32,14 @@ DLScanner class >> directives [
 DLScanner class >> on: aString [
 
 	^ self new setText: aString
+]
+
+{ #category : 'instance creation' }
+DLScanner class >> on: aString file: aNameOrNil [
+
+	^ (self on: aString)
+		  file: aNameOrNil;
+		  yourself
 ]
 
 { #category : 'numbers' }
@@ -59,6 +71,22 @@ DLScanner >> advance [
 	^ character
 ]
 
+{ #category : 'private' }
+DLScanner >> characters [
+	"The symbols of one character."
+
+	mode = #macro ifTrue: [ ^ '()[]{},;.:|=<>!+-*/%^$@#' ].
+	mode = #condition ifTrue: [ ^ '()|=<>!+-*/%^&~' ].
+	^ '()[]{},;.:|=<>!+-*/%^$@'
+]
+
+{ #category : 'lines of the preprocessor' }
+DLScanner >> conditionOfLine [
+	"The words until the end of the line, with the operators of an `#if`."
+
+	^ self restOfLineAs: #condition
+]
+
 { #category : 'words' }
 DLScanner >> directive [
 	"A point before a word can also end a rule, so only the words that are known count. Answer the word, or nil."
@@ -88,6 +116,13 @@ DLScanner >> escaped [
 	self refuse: 'Unknown escape in a string' kind: #syntax at: place
 ]
 
+{ #category : 'accessing' }
+DLScanner >> file: aNameOrNil [
+	"The name that the places say."
+
+	file := aNameOrNil
+]
+
 { #category : 'numbers' }
 DLScanner >> integer: anInteger at: aPlace [
 
@@ -106,6 +141,26 @@ DLScanner >> integerWithBase: anInteger at: aPlace [
 	digits := self takeWhile: [ :each | each asUppercase digitValue between: 0 and: anInteger - 1 ].
 	digits ifEmpty: [ self refuse: 'This number has no digits' kind: #syntax at: aPlace ].
 	^ self integer: (Integer readFrom: digits asUppercase base: anInteger) at: aPlace
+]
+
+{ #category : 'lines of the preprocessor' }
+DLScanner >> isAtHash [
+	"Is there a `#` here, with nothing before it on the line?"
+
+	^ self peek = $# and: [ position = (lineStart + 1) or: [ (text copyFrom: lineStart + 1 to: position - 1) isAllSeparators ] ]
+]
+
+{ #category : 'private' }
+DLScanner >> isBlank: aCharacter [
+	"The end of a line is not a blank when only the line counts."
+
+	^ aCharacter isSeparator and: [ mode isNil or: [ (self isEndOfLine: aCharacter) not ] ]
+]
+
+{ #category : 'private' }
+DLScanner >> isEndOfLine: aCharacter [
+
+	^ aCharacter = Character lf or: [ aCharacter = Character cr ]
 ]
 
 { #category : 'testing' }
@@ -134,28 +189,45 @@ DLScanner >> next [
 	self skipBlanks.
 	place := self place.
 	character := self peek ifNil: [ ^ DLToken kind: #end value: nil place: place ].
+	(mode isNotNil and: [ self isEndOfLine: character ]) ifTrue: [ ^ DLToken kind: #end value: nil place: place ].
 	character = $" ifTrue: [ ^ DLToken kind: #string value: self string place: place ].
 	character isDigit ifTrue: [ ^ self numberAt: place ].
 	(self isLetter: character) ifTrue: [ ^ self wordAt: place ].
-	(character = $# and: [ position = (lineStart + 1) or: [ (text copyFrom: lineStart + 1 to: position - 1) isAllSeparators ] ])
-		ifTrue: [ self refuse: 'Not supported here: preprocessor' kind: #unsupported at: place ].
+	(mode isNil and: [ self isAtHash ]) ifTrue: [ ^ self preprocessorAt: place ].
 	character = $. ifTrue: [ self directive ifNotNil: [ :name | ^ DLToken kind: #directive value: name place: place ] ].
 	^ DLToken kind: #symbol value: (self symbolAt: place) place: place
+]
+
+{ #category : 'lines of the preprocessor' }
+DLScanner >> nextOfLine [
+	"The next word of a line that begins with `#`. At the end of the line, it is the end."
+
+	| token |
+	mode := #macro.
+	token := self next.
+	mode := nil.
+	^ token
+]
+
+{ #category : 'lines of the preprocessor' }
+DLScanner >> nextPreprocessorLine [
+	"Skip the text until the next line that begins with `#`. Answer the word after it, or nil when there is none."
+
+	[
+		self skipBlanks.
+		self peek ifNil: [ ^ nil ].
+		self isAtHash ifTrue: [ ^ self next ].
+		self skipRestOfLine ] repeat
 ]
 
 { #category : 'numbers' }
 DLScanner >> numberAt: aPlace [
 
-	| digits |
-	(self looksAt: '0x') ifTrue: [ ^ self integerWithBase: 16 at: aPlace ].
-	(self looksAt: '0b') ifTrue: [ ^ self integerWithBase: 2 at: aPlace ].
-	self address ifNotNil: [ :number | ^ DLToken kind: #number value: number place: aPlace ].
-	digits := self takeWhile: [ :each | each isDigit ].
-	(self peek = $. and: [ (self peek: 1) isNotNil and: [ (self peek: 1) isDigit ] ]) ifTrue: [
-			self advance.
-			digits := digits , '.' , (self takeWhile: [ :each | each isDigit ]).
-			^ DLToken kind: #float value: digits asNumber asFloat place: aPlace ].
-	^ self integer: digits asInteger at: aPlace
+	| start |
+	start := position.
+	^ (self valueOfNumberAt: aPlace)
+		  text: (text copyFrom: start to: position - 1);
+		  yourself
 ]
 
 { #category : 'characters' }
@@ -174,13 +246,47 @@ DLScanner >> peek: anInteger [
 { #category : 'characters' }
 DLScanner >> place [
 
-	^ DLPlace line: line column: position - lineStart
+	^ DLPlace line: line column: position - lineStart file: file
+]
+
+{ #category : 'lines of the preprocessor' }
+DLScanner >> preprocessorAt: aPlace [
+
+	| word |
+	self advance.
+	mode := #macro.
+	self skipBlanks.
+	mode := nil.
+	word := (self peek isNotNil and: [ self isLetter: self peek ])
+		        ifTrue: [ self takeWhile: [ :each | self isWordPart: each ] ]
+		        ifFalse: [ '' ].
+	^ DLToken kind: #preprocessor value: word place: aPlace
 ]
 
 { #category : 'errors' }
 DLScanner >> refuse: aString kind: aSymbol at: aPlace [
 
-	DLProgramError signalProblems: { (DLProblem kind: aSymbol text: aString node: (DLToken kind: #symbol value: '' place: aPlace)) }
+	DLProgramError refuse: aString kind: aSymbol at: aPlace
+]
+
+{ #category : 'lines of the preprocessor' }
+DLScanner >> restOfLine [
+	"The words until the end of the line, with the operators of a `#define`."
+
+	^ self restOfLineAs: #macro
+]
+
+{ #category : 'lines of the preprocessor' }
+DLScanner >> restOfLineAs: aSymbol [
+
+	| tokens token |
+	tokens := OrderedCollection new.
+	mode := aSymbol.
+	[
+		token := self next.
+		token isEnd ] whileFalse: [ tokens add: token ].
+	mode := nil.
+	^ tokens
 ]
 
 { #category : 'initialization' }
@@ -196,8 +302,8 @@ DLScanner >> setText: aString [
 DLScanner >> skipBlanks [
 
 	[
-		self takeWhile: [ :each | each isSeparator ].
-		self skipComment ] whileTrue
+		self takeWhile: [ :each | self isBlank: each ].
+		self skipLineBreak or: [ self skipComment ] ] whileTrue
 ]
 
 { #category : 'words' }
@@ -221,6 +327,37 @@ DLScanner >> skipComment [
 	^ true
 ]
 
+{ #category : 'private' }
+DLScanner >> skipLineBreak [
+	"A `\` at the end of a line joins it with the next one."
+
+	(self peek = $\ and: [ (self peek: 1) isNotNil and: [ self isEndOfLine: (self peek: 1) ] ]) ifFalse: [ ^ false ].
+	self
+		advance;
+		advance.
+	((self peek: -1) = Character cr and: [ self peek = Character lf ]) ifTrue: [ self advance ].
+	^ true
+]
+
+{ #category : 'lines of the preprocessor' }
+DLScanner >> skipRestOfLine [
+	"The text can be anything: an `#if` can hide what is not Datalog."
+
+	[ self peek isNil or: [ self isEndOfLine: self peek ] ] whileFalse: [
+			(self skipLineBreak or: [ self skipComment ]) ifFalse: [
+				(self advance = $" and: [ self peek isNotNil ]) ifTrue: [ self skipRestOfString ] ] ]
+]
+
+{ #category : 'lines of the preprocessor' }
+DLScanner >> skipRestOfString [
+
+	[ self peek isNil or: [ self isEndOfLine: self peek ] ] whileFalse: [
+			| character |
+			character := self advance.
+			character = $" ifTrue: [ ^ self ].
+			(character = $\ and: [ self peek isNotNil and: [ (self isEndOfLine: self peek) not ] ]) ifTrue: [ self advance ] ]
+]
+
 { #category : 'words' }
 DLScanner >> string [
 
@@ -239,15 +376,33 @@ DLScanner >> string [
 { #category : 'words' }
 DLScanner >> symbolAt: aPlace [
 
-	#( ':-' '<=' '>=' '!=' '<:' ) do: [ :each |
+	self symbols do: [ :each |
 			(self looksAt: each) ifTrue: [
 					self
 						advance;
 						advance.
 					^ each ] ].
-	('()[]{},;.:|=<>!+-*/%^$@' includes: self peek) ifFalse: [
+	(self characters includes: self peek) ifFalse: [
 		self refuse: 'Unexpected character ' , self peek asString kind: #syntax at: aPlace ].
 	^ self advance asString
+]
+
+{ #category : 'private' }
+DLScanner >> symbols [
+	"The symbols of two characters."
+
+	mode = #macro ifTrue: [ ^ #( '##' ':-' '<=' '>=' '!=' '<:' ) ].
+	mode = #condition ifTrue: [ ^ #( '&&' '||' '==' '!=' '<=' '>=' '<<' '>>' ) ].
+	^ #( ':-' '<=' '>=' '!=' '<:' )
+]
+
+{ #category : 'lines of the preprocessor' }
+DLScanner >> takeRestOfLine [
+
+	| start |
+	start := position.
+	self skipRestOfLine.
+	^ text copyFrom: start to: position - 1
 ]
 
 { #category : 'characters' }
@@ -266,6 +421,21 @@ DLScanner >> tokens [
 	tokens := OrderedCollection new.
 	[ tokens isEmpty or: [ tokens last isEnd not ] ] whileTrue: [ tokens add: self next ].
 	^ tokens
+]
+
+{ #category : 'numbers' }
+DLScanner >> valueOfNumberAt: aPlace [
+
+	| digits |
+	(self looksAt: '0x') ifTrue: [ ^ self integerWithBase: 16 at: aPlace ].
+	(self looksAt: '0b') ifTrue: [ ^ self integerWithBase: 2 at: aPlace ].
+	self address ifNotNil: [ :number | ^ DLToken kind: #number value: number place: aPlace ].
+	digits := self takeWhile: [ :each | each isDigit ].
+	(self peek = $. and: [ (self peek: 1) isNotNil and: [ (self peek: 1) isDigit ] ]) ifTrue: [
+			self advance.
+			digits := digits , '.' , (self takeWhile: [ :each | each isDigit ]).
+			^ DLToken kind: #float value: digits asNumber asFloat place: aPlace ].
+	^ self integer: digits asInteger at: aPlace
 ]
 
 { #category : 'words' }

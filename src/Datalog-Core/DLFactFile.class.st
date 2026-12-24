@@ -83,7 +83,7 @@ DLFactFile >> patternFor: aKind [
 
 	^ patterns at: aKind ifAbsentPut: [
 			  (aKind = #float
-				   ifTrue: [ '[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?|[+-]?(inf|nan)' ]
+				   ifTrue: [ '[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?|[+-]?([iI][nN][fF]([iI][nN][iI][tT][yY])?|[nN][aA][nN])' ]
 				   ifFalse: [ '[+-]?(0x[0-9a-fA-F]+|0b[01]+|[0-9]+)' ]) asRegex ]
 ]
 
@@ -148,7 +148,9 @@ DLFactFile >> split: aString [
 DLFactFile >> textOf: aValue [
 	"A float that is a small integer has no point, as in Souffle."
 
-	^ (aValue isFloat and: [ aValue abs < 1.0e9 and: [ aValue fractionPart = 0.0 ] ])
+	aValue isFloat ifFalse: [ ^ aValue asString ].
+	aValue isFinite ifFalse: [ ^ (relation program arithmeticFor: #symbol) convert: aValue ].
+	^ (aValue abs < 1.0e9 and: [ aValue fractionPart = 0.0 ])
 		  ifTrue: [ aValue truncated asString ]
 		  ifFalse: [ aValue asString ]
 ]

@@ -190,8 +190,7 @@ DLMagic >> isNarrowing: aRelation at: aColumn [
 DLMagic >> isOpen: aRelation [
 	"Is it worth looking at the rules? Not when the facts are there already. Nor when a part would give other facts than the whole."
 
-	^ aRelation isDerived and: [
-			  aRelation component isComputed not and: [ aRelation component computesAsAWhole not ] ]
+	^ aRelation isDerived and: [ aRelation component isComputed not and: [ aRelation component computesAsAWhole not ] ]
 ]
 
 { #category : 'testing' }

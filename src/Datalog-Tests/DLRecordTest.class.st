@@ -184,7 +184,7 @@ DLRecordTest >> testQuestions [
 	| list |
 	list := self lists.
 	list addAll: #( #( #( 1 nil ) ) #( #( 2 nil ) ) #( nil ) ).
-	self assert: ((program ask: 'list([x, nil])') asArray asSet) equals: #( 1 2 ) asSet.
+	self assert: (program ask: 'list([x, nil])') asArray asSet equals: #( 1 2 ) asSet.
 	self assert: (program holds: 'list([2, nil])').
 	self assert: (list includes: #( #( 1 nil ) )).
 	self deny: (list includes: #( #( 3 nil ) ))

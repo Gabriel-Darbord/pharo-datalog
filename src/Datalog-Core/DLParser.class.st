@@ -10,7 +10,7 @@ I read the text of a program, in the syntax of Soufflé, and put what it says in
 
 A column may have no type: `.decl edge(from, to)`. It then takes any object.
 
-I refuse the parts of Soufflé that this engine does not have, and name them: functors in C++, lattices, included files and the preprocessor.
+I refuse the parts of Soufflé that this engine does not have, and name them: functors in C++ and lattices. My words come from a DLSourceReader, which knows the macros and the included files.
 
 I change the program only when I could read the whole text: until then, my statements wait in a DLComponentDeclaration, which has no name.
 "
@@ -45,7 +45,13 @@ DLParser class >> functorWords [
 { #category : 'instance creation' }
 DLParser class >> on: aString [
 
-	^ self new setTokens: (DLScanner on: aString) tokens
+	^ self reading: (DLSourceReader on: aString)
+]
+
+{ #category : 'instance creation' }
+DLParser class >> reading: aSourceReader [
+
+	^ self new setTokens: aSourceReader tokens
 ]
 
 { #category : 'accessing' }
@@ -421,7 +427,7 @@ DLParser >> parseDirective: aToken [
 
 	| name parts |
 	name := aToken value.
-	parts := Dictionary newFromPairs: #( 'functor' 'functor in C++' 'lattice' lattice 'include' include 'once' include ).
+	parts := Dictionary newFromPairs: #( 'functor' 'functor in C++' 'lattice' lattice ).
 	parts at: name ifPresent: [ :part | self refusePart: part ].
 	name = 'decl' ifTrue: [ ^ self parseRelation ].
 	name = 'type' ifTrue: [ ^ self parseType ].

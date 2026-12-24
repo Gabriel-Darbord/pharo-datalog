@@ -21,6 +21,15 @@ DLPlace class >> line: anInteger column: anotherInteger [
 	^ self new setLine: anInteger column: anotherInteger
 ]
 
+{ #category : 'instance creation' }
+DLPlace class >> line: anInteger column: anotherInteger file: aStringOrNil [
+
+	^ self new
+		  setLine: anInteger column: anotherInteger;
+		  setFile: aStringOrNil;
+		  yourself
+]
+
 { #category : 'accessing' }
 DLPlace >> column [
 
@@ -70,6 +79,12 @@ DLPlace >> printOn: aStream [
 			aStream
 				nextPutAll: ', in the instance ';
 				nextPutAll: instance ]
+]
+
+{ #category : 'initialization' }
+DLPlace >> setFile: aStringOrNil [
+
+	file := aStringOrNil
 ]
 
 { #category : 'initialization' }

@@ -54,6 +54,17 @@ DLTypeLearner >> visitCall: aCall [
 ]
 
 { #category : 'visiting' }
+DLTypeLearner >> visitComparison: aComparison [
+	"Only floats need to be known: a NaN is not equal to itself."
+
+	| isFloat |
+	isFloat := {
+		           aComparison left.
+		           aComparison right } allSatisfy: [ :each | typing is: each ofKind: #float ].
+	typing learn: aComparison is: (isFloat ifTrue: [ #float ])
+]
+
+{ #category : 'visiting' }
 DLTypeLearner >> visitConstant: aConstant [
 
 	| possible found |

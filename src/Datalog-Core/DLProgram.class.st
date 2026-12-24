@@ -38,6 +38,22 @@ Class {
 }
 
 { #category : 'instance creation' }
+DLProgram class >> fromFile: aFile [
+	"Answer a program from a file in the syntax of Souffle. It can include the files of its folder."
+
+	^ self fromFile: aFile folders: #(  )
+]
+
+{ #category : 'instance creation' }
+DLProgram class >> fromFile: aFile folders: someFolders [
+	"The program can also include the files of these folders, and of the folders in them."
+
+	^ self new
+		  addFile: aFile folders: someFolders;
+		  yourself
+]
+
+{ #category : 'instance creation' }
 DLProgram class >> fromString: aString [
 	"Answer a program from a text in the syntax of Souffle."
 
@@ -72,6 +88,21 @@ DLProgram >> addFact: aRule [
 	relation addTuple: values
 ]
 
+{ #category : 'adding' }
+DLProgram >> addFile: aFile [
+
+	self addFile: aFile folders: #(  )
+]
+
+{ #category : 'adding' }
+DLProgram >> addFile: aFile folders: someFolders [
+	"Add what a file says. It can include the files that are in its folder and in the others, or below them, and nothing else."
+
+	| file |
+	file := aFile asFileReference.
+	self addTextOf: file contents file: file folders: { file parent } , someFolders
+]
+
 { #category : 'declaring' }
 DLProgram >> addRelation: aRelation [
 
@@ -87,11 +118,28 @@ DLProgram >> addRule: aRule [
 	^ rules add: aRule
 ]
 
-{ #category : 'declaring' }
+{ #category : 'adding' }
 DLProgram >> addString: aString [
 	"Add the declarations, the rules and the facts of a text in the syntax of Souffle. An error leaves me as I was."
 
-	(DLParser on: aString) parseInto: self
+	self addString: aString folders: #(  )
+]
+
+{ #category : 'adding' }
+DLProgram >> addString: aString folders: someFolders [
+	"The text can include the files that are in these folders, or below them."
+
+	self addTextOf: aString file: nil folders: someFolders
+]
+
+{ #category : 'private' }
+DLProgram >> addTextOf: aString file: aFileOrNil folders: someFolders [
+
+	(DLParser reading: (DLSourceReader
+			  on: aString
+			  file: aFileOrNil
+			  folders: someFolders
+			  wordSize: wordSize)) parseInto: self
 ]
 
 { #category : 'declaring' }

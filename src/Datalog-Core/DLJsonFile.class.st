@@ -144,8 +144,9 @@ DLJsonFile >> writeTitledOn: aStream [
 
 { #category : 'private' }
 DLJsonFile >> writeValue: aValue of: aField on: aStream [
+	"JSON has no infinity and no NaN. Souffle writes null too."
 
-	aValue ifNil: [ ^ aStream nextPutAll: 'null' ].
+	(aValue isNil or: [ aValue isFloat and: [ aValue isFinite not ] ]) ifTrue: [ ^ aStream nextPutAll: 'null' ].
 	aValue isNumber ifTrue: [ ^ aStream nextPutAll: (self textOf: aValue) ].
 	aValue isString ifTrue: [ ^ self writeString: aValue on: aStream ].
 	((aValue isKindOf: DLRecord) and: [ aValue tag isNil and: [ aField hasType ] ]) ifFalse: [

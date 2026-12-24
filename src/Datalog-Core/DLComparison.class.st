@@ -68,12 +68,6 @@ DLComparison >> kind [
 ]
 
 { #category : 'accessing' }
-DLComparison >> kind: aSymbolOrNil [
-
-	kind := aSymbolOrNil
-]
-
-{ #category : 'accessing' }
 DLComparison >> left [
 
 	^ left
@@ -107,6 +101,12 @@ DLComparison >> setLeft: aTerm operator: aString right: anotherTerm [
 	left := aTerm.
 	operator := aString.
 	right := anotherTerm
+]
+
+{ #category : 'typing' }
+DLComparison >> typedAs: aSymbol [
+
+	kind := aSymbol
 ]
 
 { #category : 'copying' }
