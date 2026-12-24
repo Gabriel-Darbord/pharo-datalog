@@ -27,19 +27,23 @@ DLProver class >> for: aProgram [
 
 { #category : 'proving' }
 DLProver >> proofOf: aTuple in: aRelation [
+	"Two parts of a relation share the proofs of their facts."
 
-	^ (proofs at: aRelation name ifAbsentPut: [ Dictionary new ]) at: aTuple ifAbsent: [
+	^ (proofs at: aRelation whole name ifAbsentPut: [ Dictionary new ]) at: aTuple ifAbsent: [
 			  | proof |
 			  proof := self prove: aTuple in: aRelation.
-			  (proofs at: aRelation name) at: aTuple put: proof ]
+			  (proofs at: aRelation whole name) at: aTuple put: proof ]
 ]
 
 { #category : 'proving' }
 DLProver >> proofOf: aTuple in: aRelation by: aClause with: aDictionary [
 
-	| names premises |
+	| literals names values premises |
+	literals := aClause literals reject: [ :each | each isAtom and: [ (program relationNamed: each relationName) isAskedValues ] ].
 	names := aClause outerVariableNames.
-	premises := aClause literals select: [ :each | each isAtom ] thenCollect: [ :each |
+	values := aClause known copy.
+	aDictionary associationsDo: [ :each | (names includes: each key) ifTrue: [ values add: each ] ].
+	premises := literals select: [ :each | each isAtom ] thenCollect: [ :each |
 			            self
 				            proofOf: (each arguments collect: [ :argument |
 							             argument isConstant
@@ -48,9 +52,9 @@ DLProver >> proofOf: aTuple in: aRelation by: aClause with: aDictionary [
 				            in: (program relationNamed: each relationName) ].
 	^ DLProof
 		  of: aTuple
-		  in: aRelation
-		  by: aClause
-		  values: (aDictionary associationsSelect: [ :each | names includes: each key ])
+		  in: aRelation whole
+		  by: (self withWholeRelations: (aClause head: aClause head literals: literals))
+		  values: values
 		  premises: premises
 ]
 
@@ -58,7 +62,8 @@ DLProver >> proofOf: aTuple in: aRelation by: aClause with: aDictionary [
 DLProver >> prove: aTuple in: aRelation [
 
 	| round clauses |
-	(aRelation isDerived not or: [ aRelation given includes: aTuple ]) ifTrue: [ ^ DLProof of: aTuple in: aRelation ].
+	(aRelation whole isDerived not or: [ aRelation whole given includes: aTuple ]) ifTrue: [
+		^ DLProof of: aTuple in: aRelation whole ].
 	round := aRelation table roundOf: (aRelation table positionOf: aTuple).
 	clauses := aRelation component clauses select: [ :each | each head relationName = aRelation name ].
 	clauses do: [ :clause |
@@ -79,4 +84,14 @@ DLProver >> setProgram: aProgram [
 	program := aProgram.
 	proofs := Dictionary new.
 	derivations := IdentityDictionary new
+]
+
+{ #category : 'private' }
+DLProver >> withWholeRelations: aClause [
+	"A question gave the parts of the relations names of their own."
+
+	^ aClause transform: [ :each |
+			  each isAtom
+				  ifTrue: [ each renamed: (program relationNamed: each relationName) whole name ]
+				  ifFalse: [ each ] ]
 ]

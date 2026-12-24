@@ -145,8 +145,10 @@ DLGoal >> specialize: aClause [
 	aClause nodesDo: [ :each |
 			((each isEquality and: [ each right isComputedAlone ]) and: [ each left isVariable ]) ifTrue: [
 				values removeKey: each left name ifAbsent: [ ] ] ].
-	^ aClause transform: [ :each |
-			  each isVariable
-				  ifTrue: [ values at: each name ifAbsent: [ each ] ]
-				  ifFalse: [ each ] ]
+	^ (aClause transform: [ :each |
+				   each isVariable
+					   ifTrue: [ values at: each name ifAbsent: [ each ] ]
+					   ifFalse: [ each ] ])
+		  known: (values collect: [ :each | each value ]);
+		  yourself
 ]

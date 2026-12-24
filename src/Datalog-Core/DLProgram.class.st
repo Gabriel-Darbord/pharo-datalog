@@ -507,7 +507,7 @@ DLProgram >> update [
 
 { #category : 'questions' }
 DLProgram >> why: aQuestion [
-	"Answer a proof of a fact: `program why: 'reaches(""start"", ""stop"")'`. The question is one atom, written as for `ask:`. When it has variables, I prove one of the facts that fit."
+	"Answer a proof of a fact: `program why: 'reaches(""start"", ""stop"")'`. The question is one atom, written as for `ask:`. When it has variables, I prove one of the facts that fit. Only what the question needs is computed."
 
 	^ (DLQuery to: self ask: aQuestion) why
 ]

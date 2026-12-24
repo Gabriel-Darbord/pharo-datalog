@@ -328,10 +328,7 @@ DLMagic >> rewrite: aClause head: anAtom question: aQuestionOrNil space: anInteg
 			before add: (literals at: index).
 			bound addAll: literal outerVariableNames.
 			(self is: literal fewFor: known) ifTrue: [ known addAll: literal outerVariableNames ] ].
-	clauses add: (DLClause
-			 rule: aClause rule
-			 head: anAtom
-			 literals: (aQuestionOrNil ifNil: [ literals ] ifNotNil: [ { aQuestionOrNil } , literals ]))
+	clauses add: (aClause head: anAtom literals: (aQuestionOrNil ifNil: [ literals ] ifNotNil: [ { aQuestionOrNil } , literals ]))
 ]
 
 { #category : 'initialization' }

@@ -91,11 +91,13 @@ DLCode >> classesInheritingASenderOf: aSelector [
 
 { #category : 'private' }
 DLCode >> classesNamedBy: aMethod [
-	"A name that is deprecated stands for its new class, without a warning."
+	"The same as `aMethod referencedClasses`, which fails in Pharo 13 for a method with an Association in its literals, and warns for a deprecated name."
 
-	^ [ aMethod referencedClasses ]
-		  on: Deprecation
-		  do: [ :warning | warning resume ]
+	| found |
+	found := IdentitySet new.
+	aMethod withAllNestedLiteralsDo: [ :each |
+		((each isKindOf: GlobalVariable) and: [ each value isClass ]) ifTrue: [ found add: each value ] ].
+	^ found
 ]
 
 { #category : 'initialization' }

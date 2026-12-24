@@ -7,7 +7,8 @@ Class {
 	#instVars : [
 		'rule',
 		'head',
-		'literals'
+		'literals',
+		'known'
 	],
 	#category : 'Datalog-Core-Rules',
 	#package : 'Datalog-Core',
@@ -39,10 +40,30 @@ DLClause >> head [
 	^ head
 ]
 
+{ #category : 'copying' }
+DLClause >> head: anAtom literals: someLiterals [
+	"Answer a copy of me with another head and other literals."
+
+	^ self copy setRule: rule head: anAtom literals: someLiterals
+]
+
 { #category : 'testing' }
 DLClause >> isFact [
 
 	^ literals isEmpty
+]
+
+{ #category : 'accessing' }
+DLClause >> known [
+	"The values of the variables that a question put in their place, by name."
+
+	^ known ifNil: [ known := Dictionary new ]
+]
+
+{ #category : 'accessing' }
+DLClause >> known: aDictionary [
+
+	known := aDictionary
 ]
 
 { #category : 'accessing' }
@@ -81,7 +102,7 @@ DLClause >> setRule: aRule head: anAtom literals: someLiterals [
 { #category : 'copying' }
 DLClause >> withChildren: someNodes [
 
-	^ self copy setRule: rule head: someNodes first literals: someNodes allButFirst
+	^ self head: someNodes first literals: someNodes allButFirst
 ]
 
 { #category : 'printing' }

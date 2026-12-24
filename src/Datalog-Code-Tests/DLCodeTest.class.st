@@ -269,3 +269,16 @@ DLCodeTest >> testUnreachedMethods [
 
 	self assertCollection: (code unreachedMethodsOf: DLCodeSample package) hasSameElements: DLCodeSample methods
 ]
+
+{ #category : 'tests' }
+DLCodeTest >> testWhyAMethodIsReached [
+	"The proof starts at the method, and needs only what it reaches, not the calls of the whole image."
+
+	| proof |
+	proof := (code relationNamed: 'reaches') why: {
+			         (OrderedCollection >> #removeFirst).
+			         (Object >> #halt) }.
+	self assert: proof fact last identicalTo: Object >> #halt.
+	self assert: proof premises first relation name equals: 'reachesSelector'.
+	self deny: (code relationNamed: 'reachesSelector') component isComputed
+]

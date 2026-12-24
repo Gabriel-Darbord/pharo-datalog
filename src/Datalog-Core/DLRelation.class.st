@@ -252,6 +252,12 @@ DLRelation >> includes: aFact [
 ]
 
 { #category : 'testing' }
+DLRelation >> isAskedValues [
+
+	^ false
+]
+
+{ #category : 'testing' }
 DLRelation >> isDerived [
 	"Do rules give me facts?"
 
@@ -583,12 +589,18 @@ DLRelation >> waitsForAQuestion [
 	^ missing isNotNil
 ]
 
+{ #category : 'accessing' }
+DLRelation >> whole [
+	"The relation of the program that I am a part of, for a question."
+
+	^ self
+]
+
 { #category : 'explaining' }
 DLRelation >> why: aFact [
 	"Answer a proof of the fact, which must be one of my answers."
 
-	| tuple |
-	tuple := self tupleFrom: aFact.
-	(self includes: tuple) ifFalse: [ DLError signal: 'This is no answer: ' , (self @ tuple) printString ].
-	^ (DLProver for: program) proofOf: tuple in: self
+	| atom |
+	atom := DLAtom relation: name arguments: ((self tupleFrom: aFact) collect: [ :each | DLConstant value: each ]).
+	^ (DLQuery to: program literal: atom names: #(  )) why
 ]

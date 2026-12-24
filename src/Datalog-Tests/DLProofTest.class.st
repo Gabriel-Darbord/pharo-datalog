@@ -161,7 +161,24 @@ DLProofTest >> testEveryAnswerAfterChanges [
 { #category : 'tests' }
 DLProofTest >> testEveryAnswerOfRandomPrograms [
 
-	1 to: 500 do: [ :each | self assertProofsOf: (DLProgram fromString: (DLRandomProgram seed: each) text) ]
+	1 to: 2000 do: [ :each | self assertProofsOf: (DLProgram fromString: (DLRandomProgram seed: each) text) ]
+]
+
+{ #category : 'tests' }
+DLProofTest >> testEveryAnswerWithItsOwnQuestion [
+	"A proof for a question is made from the parts of the relations that the question needs, when the program has not computed them."
+
+	1 to: 300 do: [ :seed |
+			| checker facts |
+			program := DLProgram fromString: (DLRandomProgram seed: seed) text.
+			checker := DLProofChecker for: program.
+			facts := program relations flatCollect: [ :relation | relation asArray collect: [ :fact | relation -> fact ] ].
+			facts do: [ :each |
+					| proof |
+					program forgetAnswers.
+					proof := each key why: each value.
+					self assert: proof fact equals: each value.
+					self assert: (checker accepts: proof) ] ]
 ]
 
 { #category : 'tests' }

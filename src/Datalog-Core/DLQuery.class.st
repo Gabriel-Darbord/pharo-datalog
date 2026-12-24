@@ -57,7 +57,9 @@ DLQuery >> addGivenOf: aRelation named: aString [
 { #category : 'private' }
 DLQuery >> addPartOf: aRelation named: aString [
 
-	self addRelation: (DLRelation named: aString madeOf: aRelation columns in: self)
+	self addRelation: ((DLPart named: aString madeOf: aRelation columns in: self)
+			 whole: aRelation;
+			 yourself)
 ]
 
 { #category : 'accessing' }
@@ -105,17 +107,6 @@ DLQuery >> growthLimit [
 	^ outer growthLimit
 ]
 
-{ #category : 'testing' }
-DLQuery >> is: aFact fitFor: anAtom [
-
-	| values |
-	values := Dictionary new.
-	anAtom arguments with: aFact do: [ :argument :value |
-			(argument isConstant and: [ argument value ~= value ]) ifTrue: [ ^ false ].
-			(argument isVariable and: [ (values at: argument name ifAbsentPut: [ value ]) ~= value ]) ifTrue: [ ^ false ] ].
-	^ true
-]
-
 { #category : 'evaluation' }
 DLQuery >> layersOf: someClauses [
 
@@ -154,18 +145,15 @@ DLQuery >> types [
 
 { #category : 'accessing' }
 DLQuery >> why [
-	"Any fact that fits will do. The proof needs the rounds of the whole relation, so I compute all of it."
+	"The proof of any fact that fits. What the question does not need is not computed."
 
-	| atom relation |
+	| atom |
 	atom := self atom.
 	atom isAtom ifFalse: [ DLError signal: 'Only a fact has a proof, not ' , atom printString ].
-	self prepare.
-	relation := outer relationNamed: atom relationName.
-	(atom arguments allSatisfy: [ :each | each isConstant ]) ifTrue: [
-		^ relation why: (atom arguments collect: [ :each | each value ]) ].
-	^ relation why: (relation asArray
-			   detect: [ :each | self is: each fitFor: atom ]
-			   ifNone: [ DLError signal: 'This has no answer: ' , atom printString ])
+	^ outer answering: [
+			  self answer asArray
+				  ifEmpty: [ DLError signal: 'This has no answer: ' , atom printString ]
+				  ifNotEmpty: [ :answers | ((DLProver for: self) proofOf: answers first in: self answer) premises first ] ]
 ]
 
 { #category : 'accessing' }

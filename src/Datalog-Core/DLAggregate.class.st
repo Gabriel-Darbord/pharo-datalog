@@ -25,7 +25,7 @@ Class {
 
 { #category : 'instance creation' }
 DLAggregate class >> count: someLiterals [
-	"How many ways there are to satisfy the literals. When they are one simple atom, each fact that a `_` can stand for is one more. In a longer body `_` only asks that there is a fact."
+	"How many ways there are to satisfy the literals. When they are one atom that has no variable twice, each fact that a `_` can stand for is one more. In a longer body `_` only asks that there is a fact."
 
 	^ self operator: #count target: nil body: someLiterals
 ]

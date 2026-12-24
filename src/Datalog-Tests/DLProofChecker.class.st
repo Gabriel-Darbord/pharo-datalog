@@ -73,6 +73,14 @@ DLProofChecker >> followsFromPremises: aProof [
 								  clause literals allSatisfy: [ :each | self is: each trueIn: aProof ] ] ] ] ]
 ]
 
+{ #category : 'private' }
+DLProofChecker >> hasVariableTwice: anAtom [
+
+	| names |
+	names := anAtom arguments select: [ :each | each isVariable and: [ each isUnnamed not ] ] thenCollect: [ :each | each name ].
+	^ names asSet size < names size
+]
+
 { #category : 'evaluating' }
 DLProofChecker >> is: aFact fitFor: someTerms with: values [
 	"A name without a value is local to an aggregate: it takes the one of the fact, and has it for the other arguments too."
@@ -118,6 +126,19 @@ DLProofChecker >> setProgram: aProgram [
 	open := IdentitySet new
 ]
 
+{ #category : 'private' }
+DLProofChecker >> solutionsOf: anAtom from: someFacts [
+	"In an atom with the same variable twice, `_` only asks that there is a value, as in Souffle."
+
+	^ someFacts
+		  collect: [ :fact |
+				  fact with: anAtom arguments collect: [ :value :term |
+						  term isUnnamed
+							  ifTrue: [ nil ]
+							  ifFalse: [ value ] ] ]
+		  as: Set
+]
+
 { #category : 'evaluating' }
 DLProofChecker >> valueOf: aTerm with: values [
 
@@ -136,6 +157,7 @@ DLProofChecker >> valueOfAggregate: anAggregate with: values [
 	inside := values copy.
 	anAggregate target ifNotNil: [ :target | inside removeKey: target name ifAbsent: [ ] ].
 	facts := (answers at: atom relationName) select: [ :each | self is: each fitFor: atom arguments with: inside ].
+	(self hasVariableTwice: atom) ifTrue: [ facts := self solutionsOf: atom from: facts ].
 	anAggregate operator = #count ifTrue: [ ^ facts size ].
 	place := atom arguments findFirst: [ :each | each isVariable and: [ each name = anAggregate target name ] ].
 	found := facts collect: [ :each | each at: place ] as: Array.

@@ -14,3 +14,9 @@ DLAskedValues >> expectedSize [
 
 	^ 100
 ]
+
+{ #category : 'testing' }
+DLAskedValues >> isAskedValues [
+
+	^ true
+]

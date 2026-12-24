@@ -32,8 +32,7 @@ DLDerivation >> nameEverythingIn: aClause [
 
 	| count |
 	count := 0.
-	^ DLClause
-		  rule: aClause rule
+	^ aClause
 		  head: aClause head
 		  literals: (aClause literals reject: [ :each | each isEquality and: [ each right isCounter ] ] thenCollect: [ :literal |
 					   literal isAtom
