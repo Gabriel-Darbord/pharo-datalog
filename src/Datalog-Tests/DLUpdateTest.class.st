@@ -22,6 +22,14 @@ DLUpdateTest >> answersOf: aProgram [
 	^ aProgram relations collect: [ :each | each name -> each asArray asSet ]
 ]
 
+{ #category : 'tests' }
+DLUpdateTest >> assertSameAsFromNothing [
+
+	(self answersOf: program)
+		with: self answersFromNothing
+		do: [ :now :fresh | self assertCollection: now value hasSameElements: fresh value ]
+]
+
 { #category : 'helpers' }
 DLUpdateTest >> change: aNumber times: anInteger [
 	"Change the facts at random, and compare the answers with a computation from nothing after each change."
@@ -30,9 +38,18 @@ DLUpdateTest >> change: aNumber times: anInteger [
 	random := Random seed: aNumber.
 	anInteger timesRepeat: [
 			self changeOneFact: random.
-			(self answersOf: program)
-				with: self answersFromNothing
-				do: [ :now :fresh | self assertCollection: now value hasSameElements: fresh value ] ]
+			self assertSameAsFromNothing ]
+]
+
+{ #category : 'tests' }
+DLUpdateTest >> changeAFactOf: aRandomProgram random: aRandom [
+
+	| declared relation |
+	declared := aRandomProgram given atRandom: aRandom.
+	relation := program relationNamed: declared name.
+	(relation given isEmpty or: [ (aRandom nextInteger: 2) = 1 ])
+		ifTrue: [ relation add: (aRandomProgram factOf: declared) ]
+		ifFalse: [ relation remove: (relation given asArray atRandom: aRandom) ]
 ]
 
 { #category : 'helpers' }
@@ -44,6 +61,12 @@ DLUpdateTest >> changeOneFact: aRandom [
 	(relation given isEmpty or: [ (aRandom nextInteger: 2) = 1 ])
 		ifTrue: [ relation add: (relation columns collect: [ :each | aRandom nextInteger: 9 ]) ]
 		ifFalse: [ relation remove: (relation given asArray atRandom: aRandom) ]
+]
+
+{ #category : 'accessing' }
+DLUpdateTest >> defaultTimeLimit [
+
+	^ 2 minutes
 ]
 
 { #category : 'helpers' }
@@ -199,7 +222,22 @@ DLUpdateTest >> testOnlyWhatDependsOnTheChangeIsComputed [
 DLUpdateTest >> testRandomChanges [
 
 	self rules.
-	self change: 1 times: 300
+	self change: 1 times: 1000
+]
+
+{ #category : 'tests' }
+DLUpdateTest >> testRandomChangesOfRandomPrograms [
+	"300 programs, and 5 times one to three changes of the facts of each."
+
+	1 to: 300 do: [ :seed |
+			| random written |
+			written := DLRandomProgram seed: seed.
+			program := DLProgram fromString: written text.
+			random := Random seed: seed.
+			program compute.
+			5 timesRepeat: [
+					(random nextInteger: 3) timesRepeat: [ self changeAFactOf: written random: random ].
+					self assertSameAsFromNothing ] ]
 ]
 
 { #category : 'tests' }
