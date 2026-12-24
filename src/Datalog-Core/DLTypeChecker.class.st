@@ -20,6 +20,22 @@ DLTypeChecker class >> on: aTyping [
 	^ self new setTyping: aTyping
 ]
 
+{ #category : 'private' }
+DLTypeChecker >> checkSizeOf: aRecordTerm for: aType [
+
+	| expected |
+	expected := (aType fieldsOf: aRecordTerm tag) size.
+	expected = aRecordTerm arguments size ifTrue: [ ^ true ].
+	self report: aRecordTerm reason: (String streamContents: [ :stream |
+				 stream
+					 nextPutAll: 'has ';
+					 print: aRecordTerm arguments size;
+					 nextPutAll: ' values, and ';
+					 print: expected;
+					 nextPutAll: ' are needed' ]).
+	^ false
+]
+
 { #category : 'initialization' }
 DLTypeChecker >> initialize [
 
@@ -91,6 +107,25 @@ DLTypeChecker >> visitAtom: anAtom [
 ]
 
 { #category : 'visiting' }
+DLTypeChecker >> visitBranch: aBranchTerm [
+
+	| type |
+	(typing typeWithBranch: aBranchTerm tag) ifNil: [ ^ self report: aBranchTerm reason: 'names a branch that no type declares' ].
+	type := typing onlyTypeOf: aBranchTerm.
+	(type isNil or: [ type isSum not ]) ifTrue: [ ^ self report: aBranchTerm reason: 'is no value of the type that is needed here' ].
+	(self checkSizeOf: aBranchTerm for: type) ifFalse: [ ^ self ].
+	aBranchTerm arguments withIndexDo: [ :each :index |
+			(type typeAt: index of: aBranchTerm tag) ifNotNil: [ :field |
+					(typing typesOf: each) ifNotNil: [ :types |
+							(types allSatisfy: [ :one | one isSubtypeOf: field ]) ifFalse: [
+									self
+										report: each
+										prints: 'is of type '
+										types: types
+										instead: field ] ] ] ]
+]
+
+{ #category : 'visiting' }
 DLTypeChecker >> visitCall: aCall [
 
 	(aCall functor isTyped and: [ (typing knownOf: aCall) isNil ]) ifFalse: [ ^ self ].
@@ -117,6 +152,8 @@ DLTypeChecker >> visitComparison: aComparison [
 	(left size = 1 and: [ right size = 1 ]) ifFalse: [ ^ self ].
 	(aComparison isOrder and: [ (left anyOne isEquivalentTo: right anyOne) not ]) ifTrue: [
 		^ self report: aComparison reason: 'compares different types' ].
+	(aComparison isOrder and: [ left anyOne isPrimitive not ]) ifTrue: [
+		^ self report: aComparison left reason: 'is a record, and records have no order' ].
 	aComparison isAboutText ifFalse: [ ^ self ].
 	aComparison children do: [ :each | (typing is: each ofKind: #symbol) ifFalse: [ self report: each reason: 'is not a string' ] ]
 ]
@@ -135,6 +172,24 @@ DLTypeChecker >> visitConstant: aConstant [
 DLTypeChecker >> visitNegation: aNegation [
 
 	denied add: aNegation atom
+]
+
+{ #category : 'visiting' }
+DLTypeChecker >> visitNil: aNil [
+
+	| types |
+	types := typing typesOf: aNil.
+	(types isEmptyOrNil or: [ types anySatisfy: [ :each | each isRecord not ] ]) ifTrue: [
+		self report: aNil reason: 'is no value of the type that is needed here' ]
+]
+
+{ #category : 'visiting' }
+DLTypeChecker >> visitRecord: aRecordTerm [
+
+	| type |
+	type := typing onlyTypeOf: aRecordTerm.
+	(type isNil or: [ type isRecord not ]) ifTrue: [ ^ self report: aRecordTerm reason: 'has no type of record that fits here' ].
+	self checkSizeOf: aRecordTerm for: type
 ]
 
 { #category : 'visiting' }

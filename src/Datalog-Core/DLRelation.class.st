@@ -63,11 +63,7 @@ DLRelation >> @ someObjects [
 DLRelation >> add: aFact [
 	"The fact is a collection with a value for each column."
 
-	| tuple |
-	tuple := self tupleFrom: aFact.
-	program isPrepared
-		ifTrue: [ pending at: tuple put: true ]
-		ifFalse: [ given add: tuple ].
+	self addTuple: (self tupleFrom: aFact).
 	^ aFact
 ]
 
@@ -82,6 +78,15 @@ DLRelation >> addAll: someFacts [
 DLRelation >> addQualifier: aString [
 
 	qualifiers := qualifiers copyWith: aString
+]
+
+{ #category : 'facts' }
+DLRelation >> addTuple: anArray [
+	"The values are already in the form that the types of the columns ask for, and nobody else changes the Array."
+
+	program isPrepared
+		ifTrue: [ pending at: anArray put: true ]
+		ifFalse: [ given add: anArray ]
 ]
 
 { #category : 'accessing' }
@@ -421,10 +426,11 @@ DLRelation >> refresh [
 
 { #category : 'facts' }
 DLRelation >> refuse: aFact because: aString [
+	"The text of the fact is cut: it can be long, and an Array in itself has no end."
 
 	DLError signal: (String streamContents: [ :stream |
 				 stream
-					 print: aFact;
+					 nextPutAll: (aFact printStringLimitedTo: 200);
 					 nextPutAll: ' is not a fact of ';
 					 print: self;
 					 nextPutAll: ': ';
@@ -586,7 +592,10 @@ DLRelation >> tupleFrom: aFact [
 	1 to: tuple size do: [ :each |
 			tuple at: each put: ((program arithmeticFor: (self kinds at: each))
 					 stored: (tuple at: each)
-					 ifNot: [ self refuse: aFact because: (tuple at: each) printString , ' is no value for ' , (columns at: each) printString ]) ].
+					 ifNot: [
+					 self
+						 refuse: aFact
+						 because: ((tuple at: each) printStringLimitedTo: 200) , ' is no value for ' , (columns at: each) printString ]) ].
 	^ tuple
 ]
 
@@ -608,6 +617,6 @@ DLRelation >> why: aFact [
 	"Answer a proof of the fact, which must be one of my answers."
 
 	| atom |
-	atom := DLAtom relation: name arguments: ((self tupleFrom: aFact) collect: [ :each | DLConstant value: each ]).
+	atom := DLAtom relation: name arguments: (self tupleFrom: aFact).
 	^ (DLQuery to: program literal: atom names: #(  )) why
 ]

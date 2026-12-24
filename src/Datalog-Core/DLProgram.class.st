@@ -27,7 +27,8 @@ Class {
 		'types',
 		'directives',
 		'redeclared',
-		'openNames'
+		'openNames',
+		'records'
 	],
 	#category : 'Datalog-Core-Rules',
 	#package : 'Datalog-Core',
@@ -53,13 +54,14 @@ DLProgram >> addDirective: aDirective [
 DLProgram >> addFact: aRule [
 	"A rule without a body whose arguments are values is a given fact, which can be removed. When something is wrong with it, it stays a rule and the check says what."
 
-	| atom relation |
+	| atom relation values |
 	atom := aRule heads first.
 	relation := self relationNamed: atom relationName ifAbsent: [ ^ self addRule: aRule ].
-	(relation arity = atom arity and: [
-		 (1 to: atom arity) allSatisfy: [ :each | self can: (atom arguments at: each) beIn: relation at: each ] ]) ifFalse: [
-		^ self addRule: aRule ].
-	relation add: (atom arguments collect: [ :each | each value ])
+	relation arity = atom arity ifFalse: [ ^ self addRule: aRule ].
+	values := atom arguments
+		          with: relation columns
+		          collect: [ :each :column | self valueOf: each as: column ifNone: [ ^ self addRule: aRule ] ].
+	relation addTuple: values
 ]
 
 { #category : 'declaring' }
@@ -88,6 +90,7 @@ DLProgram >> addString: aString [
 DLProgram >> addTypeDeclaration: aDeclaration [
 
 	types := nil.
+	arithmetics := Dictionary new.
 	relations do: [ :each | each forgetKinds ].
 	self forgetAnswers.
 	^ typeDeclarations add: aDeclaration
@@ -105,8 +108,9 @@ DLProgram >> answering: aBlock [
 
 { #category : 'accessing' }
 DLProgram >> arithmeticFor: aKindOrNil [
+	"A type can have any name but an empty one."
 
-	^ arithmetics at: (aKindOrNil ifNil: [ #any ]) ifAbsentPut: [ DLArithmetic for: aKindOrNil wordSize: wordSize ]
+	^ arithmetics at: (aKindOrNil ifNil: [ #'' ]) ifAbsentPut: [ self newArithmeticFor: aKindOrNil ]
 ]
 
 { #category : 'questions' }
@@ -129,17 +133,6 @@ DLProgram >> ask: aQuestion [
 		  ifFalse: [ query answers ]
 ]
 
-{ #category : 'private' }
-DLProgram >> can: aTerm beIn: aRelation at: anIndex [
-	"Is it a constant that needs no other term to be right in this column?"
-
-	| kind |
-	aTerm isConstant ifFalse: [ ^ false ].
-	kind := aRelation kinds at: anIndex.
-	kind ifNil: [ ^ (aRelation columns at: anIndex) hasType not ].
-	^ (aTerm possibleKinds includes: kind) and: [ (self arithmeticFor: kind) holds: aTerm value ]
-]
-
 { #category : 'evaluation' }
 DLProgram >> check [
 	"Signal an error that says everything that is wrong in me."
@@ -151,7 +144,16 @@ DLProgram >> check [
 DLProgram >> clauses [
 	"The clauses of my rules, and those of the relations that are equivalences."
 
-	^ (rules flatCollect: [ :each | each clauses ]) , (self relations flatCollect: [ :each | self equivalenceClausesOf: each ])
+	| unfolder |
+	unfolder := DLUnfolder in: self.
+	^ (rules flatCollect: [ :rule | rule clauses flatCollect: [ :each | unfolder unfold: each ] ])
+	  , (self relations flatCollect: [ :each | self equivalenceClausesOf: each ])
+]
+
+{ #category : 'private' }
+DLProgram >> columnsFrom: someObjects [
+
+	^ someObjects collect: [ :each | DLColumn from: each ] as: Array
 ]
 
 { #category : 'accessing' }
@@ -326,6 +328,7 @@ DLProgram >> initialize [
 	directives := OrderedCollection new.
 	redeclared := OrderedCollection new.
 	arithmetics := Dictionary new.
+	records := DLRecords new.
 	counter := DLCount new.
 	openNames := #(  ).
 	growthLimit := 1000000
@@ -342,6 +345,14 @@ DLProgram >> isPrepared [
 DLProgram >> layersOf: someClauses [
 
 	^ DLLayers of: someClauses in: self
+]
+
+{ #category : 'private' }
+DLProgram >> newArithmeticFor: aKindOrNil [
+	"The kind of a record is the name of its type."
+
+	(aKindOrNil isNil or: [ DLTypes primitives includes: aKindOrNil ]) ifTrue: [ ^ DLArithmetic for: aKindOrNil wordSize: wordSize ].
+	^ DLRecordArithmetic for: (self types typeNamed: aKindOrNil) in: self
 ]
 
 { #category : 'evaluation' }
@@ -365,7 +376,7 @@ DLProgram >> prepare [
 
 { #category : 'files' }
 DLProgram >> readFactsFrom: aDirectory [
-	"Read the file of each `.input`: `<relation>.facts`, unless its `filename` says otherwise."
+	"Read the file of each `.input`: `<relation>.facts`, or `<relation>.json` when it is in JSON, unless its `filename` says otherwise."
 
 	self directives: #input do: [ :directive :relation | self readFactsOf: relation directive: directive from: aDirectory ]
 ]
@@ -374,11 +385,18 @@ DLProgram >> readFactsFrom: aDirectory [
 DLProgram >> readFactsOf: aRelation directive: aDirective from: aDirectory [
 
 	| file |
-	file := aDirectory asFileReference resolve: (aDirective fileNameOr: aRelation name , '.facts').
+	file := aDirectory asFileReference resolve: (aDirective fileNameFor: aRelation).
 	file exists ifFalse: [ (DLFileError relationNamed: aRelation name line: nil) signal: 'There is no file ' , file pathString ].
 	[ file readStreamDo: [ :stream | (DLFactFile for: aRelation directive: aDirective) readFrom: stream ] ]
 		on: ZnCharacterEncodingError
 		do: [ (DLFileError relationNamed: aRelation name line: nil) signal: file pathString , ' is not a text in UTF-8' ]
+]
+
+{ #category : 'accessing' }
+DLProgram >> records [
+	"What makes my records, and keeps one of each."
+
+	^ records
 ]
 
 { #category : 'accessing' }
@@ -469,6 +487,22 @@ DLProgram >> rules [
 	^ rules
 ]
 
+{ #category : 'types' }
+DLProgram >> type: aString branches: someAssociations [
+	"Declare a sum type: `program type: 'Shape' branches: { 'Circle' -> { 'radius' -> 'number' }. 'Point' -> #() }`."
+
+	self addTypeDeclaration: (DLSumDeclaration
+			 name: aString
+			 branches: (someAssociations collect: [ :each | DLBranch name: each key fields: (self columnsFrom: each value) ]))
+]
+
+{ #category : 'types' }
+DLProgram >> type: aString recordOf: someColumns [
+	"Declare a type of records: `program type: 'List' recordOf: { 'head' -> 'number'. 'tail' -> 'List' }`."
+
+	self addTypeDeclaration: (DLRecordDeclaration name: aString fields: (self columnsFrom: someColumns))
+]
+
 { #category : 'declaring' }
 DLProgram >> type: aString subtypeOf: anotherString [
 	"Declare a type with fewer values than another one: `program type: 'City' subtypeOf: 'symbol'`."
@@ -503,6 +537,37 @@ DLProgram >> update [
 	relations do: [ :each | each takePending ].
 	components do: [ :each | each isComputed ifTrue: [ each update ] ].
 	relations do: [ :each | each compact ]
+]
+
+{ #category : 'private' }
+DLProgram >> valueOf: aTerm as: aColumn ifNone: aBlock [
+
+	| kind |
+	kind := self types kindOf: aColumn typeName.
+	aTerm isRecord ifTrue: [ ^ self valueOfRecord: aTerm as: kind ifNone: aBlock ].
+	aTerm isConstant ifFalse: [ ^ aBlock value ].
+	kind ifNil: [
+			^ aColumn hasType
+				  ifTrue: [ aBlock value ]
+				  ifFalse: [ aTerm value ] ].
+	aTerm value ifNil: [ ^ (self types typeNamed: aColumn typeName) isRecord ifFalse: [ aBlock value ] ].
+	^ ((aTerm possibleKinds includes: kind) and: [ (self arithmeticFor: kind) holds: aTerm value ])
+		  ifTrue: [ aTerm value ]
+		  ifFalse: [ aBlock value ]
+]
+
+{ #category : 'private' }
+DLProgram >> valueOfRecord: aRecordTerm as: aKind ifNone: aBlock [
+	"The type says what the fields are."
+
+	| fields |
+	fields := aKind ifNotNil: [
+		          (self types typeNamed: aKind) ifNotNil: [ :type | type isPrimitive ifFalse: [ type fieldsOf: aRecordTerm tag ] ] ].
+	(fields isNotNil and: [ fields size = aRecordTerm arguments size ]) ifFalse: [ ^ aBlock value ].
+	^ self records
+		  tag: aRecordTerm tag
+		  withAll:
+		  (aRecordTerm arguments with: fields collect: [ :each :field | self valueOf: each as: field ifNone: [ ^ aBlock value ] ])
 ]
 
 { #category : 'questions' }
@@ -543,12 +608,12 @@ DLProgram >> writeAnswersOn: aStream [
 
 { #category : 'files' }
 DLProgram >> writeAnswersTo: aDirectory [
-	"Write the file of each `.output`: `<relation>.csv`, unless its `filename` says otherwise."
+	"Write the file of each `.output`: `<relation>.csv`, or `<relation>.json` when it is in JSON, unless its `filename` says otherwise."
 
 	self directives: #output do: [ :directive :relation |
 			directive isForTerminal ifFalse: [
 					| file |
-					file := aDirectory asFileReference resolve: (directive fileNameOr: relation name , '.csv').
+					file := aDirectory asFileReference resolve: (directive fileNameFor: relation).
 					file parent exists ifFalse: [
 						(DLFileError relationNamed: relation name line: nil) signal: 'There is no directory ' , file parent pathString ].
 					file ensureDelete.

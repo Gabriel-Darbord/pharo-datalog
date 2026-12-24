@@ -96,6 +96,7 @@ DLPlanner >> costOfEquality: anEquality bound: aSet [
 	| left right |
 	left := anEquality left.
 	right := anEquality right.
+	right isRecord ifTrue: [ ^ self costOfRecord: right in: left bound: aSet ].
 	right isCounter ifTrue: [ ^ Float infinity ].
 	right isAggregate ifTrue: [ ^ (self isAll: right injected in: aSet) ifTrue: [ 1.5 ] ].
 	right isGenerator ifTrue: [
@@ -107,6 +108,14 @@ DLPlanner >> costOfEquality: anEquality bound: aSet [
 			(self isAll: left variableNames in: aSet) ifTrue: [ ^ 0 ].
 			^ left isVariable ifTrue: [ 0.1 ] ].
 	^ (right isVariable and: [ self isAll: left variableNames in: aSet ]) ifTrue: [ 0.1 ]
+]
+
+{ #category : 'private' }
+DLPlanner >> costOfRecord: aRecordTerm in: aVariable bound: aSet [
+	"A known record is taken apart. One with all its values known is made."
+
+	(self is: aVariable knownIn: aSet) ifTrue: [ ^ 0 ].
+	^ (aRecordTerm arguments allSatisfy: [ :each | self is: each knownIn: aSet ]) ifTrue: [ 0.1 ]
 ]
 
 { #category : 'steps' }
@@ -372,6 +381,7 @@ DLPlanner >> stepForEquality: anEquality bound: aSet once: aBoolean [
 				  known: (aSet includes: left name)
 				  once: aBoolean;
 				  yourself ].
+	(right isRecord and: [ self is: left knownIn: aSet ]) ifTrue: [ ^ self stepForRecord: right in: left bound: aSet ].
 	(self isAll: left variableNames in: aSet) ifFalse: [ ^ self assign: right to: left ].
 	(self isAll: right variableNames in: aSet) ifFalse: [ ^ self assign: left to: right ].
 	^ DLEqual new
@@ -408,6 +418,29 @@ DLPlanner >> stepForLiteral: aLiteral view: aView bound: aSet single: aBoolean o
 	^ aLiteral isEquality
 		  ifTrue: [ self stepForEquality: aLiteral bound: aSet once: anotherBoolean ]
 		  ifFalse: [ self stepForComparison: aLiteral ]
+]
+
+{ #category : 'private' }
+DLPlanner >> stepForRecord: aRecordTerm in: aTerm bound: aSet [
+	"Take the record apart."
+
+	| places tests new |
+	places := OrderedCollection new.
+	tests := OrderedCollection new.
+	new := Set new.
+	aRecordTerm arguments withIndexDo: [ :each :index |
+			each isUnnamed ifFalse: [
+					((self is: each knownIn: aSet) or: [ new includes: each name ])
+						ifTrue: [ tests add: index -> (each expressionIn: scope) ]
+						ifFalse: [
+								new add: each name.
+								places add: index ] ] ].
+	^ DLOpenRecord new
+		  source: (aTerm expressionIn: scope) tag: aRecordTerm tag size: aRecordTerm arguments size;
+		  places: places asArray
+		  registers: (places collect: [ :each | scope registerOf: (aRecordTerm arguments at: each) name ] as: Array)
+		  tests: tests asArray;
+		  yourself
 ]
 
 { #category : 'planning' }

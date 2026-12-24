@@ -23,12 +23,28 @@ DLTerm class >> any [
 ]
 
 { #category : 'instance creation' }
-DLTerm class >> from: anObject [
-	"Answer the object when it is a term, and a constant with it otherwise. Any object can be in a rule."
+DLTerm class >> branch: aString with: someObjects [
+	"Answer a term for a value of a sum type: `$Circle(r)` in the text of a rule is `DLTerm branch: 'Circle' with: { r }`."
 
+	^ DLRecordTerm tag: aString arguments: someObjects
+]
+
+{ #category : 'instance creation' }
+DLTerm class >> from: anObject [
+	"Answer the object when it is a term, and a constant with it otherwise. Any object can be in a rule. The values of a record are looked at one by one, since each can have its type."
+
+	anObject ifNil: [ ^ DLNil value: nil ].
+	(anObject isKindOf: DLRecord) ifTrue: [ ^ DLRecordTerm tag: anObject tag arguments: anObject asArray ].
 	^ (anObject isKindOf: DLTerm)
 		  ifTrue: [ anObject ]
 		  ifFalse: [ DLConstant value: anObject ]
+]
+
+{ #category : 'instance creation' }
+DLTerm class >> record: someObjects [
+	"Answer a term for a record: `[a, b]` in the text of a rule is `DLTerm record: { a. b }`."
+
+	^ DLRecordTerm arguments: someObjects
 ]
 
 { #category : 'arithmetic' }

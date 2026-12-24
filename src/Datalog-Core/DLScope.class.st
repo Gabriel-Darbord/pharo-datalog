@@ -40,6 +40,12 @@ DLScope >> readOf: aName [
 ]
 
 { #category : 'accessing' }
+DLScope >> records [
+
+	^ program records
+]
+
+{ #category : 'accessing' }
 DLScope >> registerOf: aName [
 
 	^ registers at: aName ifAbsentPut: [ registers size + 1 ]

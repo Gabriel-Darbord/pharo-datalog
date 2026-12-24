@@ -93,13 +93,17 @@ DLParser >> declareRelation: aString columns: someColumns words: someStrings at:
 						place: aPlace ] ]
 ]
 
+{ #category : 'private' }
+DLParser >> declareType: aDeclaration at: aToken [
+
+	aDeclaration place: aToken place.
+	statements add: [ :program | program addTypeDeclaration: aDeclaration ]
+]
+
 { #category : 'types' }
 DLParser >> declareType: aString form: aSymbol names: someStrings at: aToken [
 
-	| declaration |
-	declaration := DLTypeDeclaration name: aString form: aSymbol names: someStrings.
-	declaration place: aToken place.
-	statements add: [ :program | program addTypeDeclaration: declaration ]
+	self declareType: (DLTypeDeclaration name: aString form: aSymbol names: someStrings) at: aToken
 ]
 
 { #category : 'tokens' }
@@ -239,6 +243,38 @@ DLParser >> parseBody [
 		  ifFalse: [ DLDisjunction with: parts ]
 ]
 
+{ #category : 'parsing' }
+DLParser >> parseBranch [
+	"`$Circle(3)`. The parentheses are there even when the branch has no field."
+
+	| start name |
+	start := self next.
+	name := self qualifiedName.
+	^ self placed: (DLTerm branch: name with: self parseArguments) at: start
+]
+
+{ #category : 'parsing' }
+DLParser >> parseBranchDeclaration [
+
+	| start |
+	self skipAnnotations.
+	start := self token.
+	^ self
+		  placed: (DLBranch name: self name fields: (self
+					    expect: '{';
+					    parseFieldsUntil: '}'))
+		  at: start
+]
+
+{ #category : 'parsing' }
+DLParser >> parseBranches [
+
+	| branches |
+	branches := OrderedCollection with: self parseBranchDeclaration.
+	[ self skip: '|' ] whileTrue: [ branches add: self parseBranchDeclaration ].
+	^ branches
+]
+
 { #category : 'terms' }
 DLParser >> parseCastAt: aToken [
 
@@ -326,6 +362,18 @@ DLParser >> parseDirective: aName [
 	aName = 'pragma' ifTrue: [ ^ self parsePragma ].
 	aName = 'plan' ifTrue: [ self refuse: 'A plan must follow a rule' kind: #syntax at: self token ].
 	self parseUseOfFiles: aName asSymbol
+]
+
+{ #category : 'parsing' }
+DLParser >> parseFieldsUntil: aString [
+	"The fields of a record, or of a branch of a sum type."
+
+	| fields |
+	fields := (self sees: aString)
+		          ifTrue: [ #(  ) ]
+		          ifFalse: [ self list: [ self parseColumn ] ].
+	self expect: aString.
+	^ fields
 ]
 
 { #category : 'accessing' }
@@ -437,10 +485,10 @@ DLParser >> parsePrimary [
 			term := self parseTerm.
 			self expect: ')'.
 			^ term ].
-	(self sees: '[') ifTrue: [ self refusePart: 'record' ].
+	(self sees: '[') ifTrue: [ ^ self parseRecord ].
 	(self sees: '@') ifTrue: [ self refusePart: 'functor in C++' ].
 	(self sees: '$') ifFalse: [ self refuseTokenInsteadOf: 'a term' ].
-	(self tokenAfter: 1) isIdentifier ifTrue: [ self refusePart: 'sum type' ].
+	(self tokenAfter: 1) isIdentifier ifTrue: [ ^ self parseBranch ].
 	^ self placed: DLCounter new at: self next
 ]
 
@@ -453,6 +501,18 @@ DLParser >> parseQuestion [
 	self skip: '.'.
 	self token isEnd ifFalse: [ self refuseTokenInsteadOf: 'the end of the question' ].
 	^ body
+]
+
+{ #category : 'parsing' }
+DLParser >> parseRecord [
+
+	| start arguments |
+	start := self next.
+	arguments := (self sees: ']')
+		             ifTrue: [ #(  ) ]
+		             ifFalse: [ self list: [ self parseTerm ] ].
+	self expect: ']'.
+	^ self placed: (DLTerm record: arguments) at: start
 ]
 
 { #category : 'relations' }
@@ -564,8 +624,10 @@ DLParser >> parseType [
 				  form: #subset
 				  names: #( 'symbol' )
 				  at: place ].
-	(self sees: '[') ifTrue: [ self refusePart: 'record' ].
-	((self sees: '@') or: [ (self tokenAfter: 1) is: '{' ]) ifTrue: [ self refusePart: 'sum type' ].
+	(self skip: '[') ifTrue: [ ^ self declareType: (DLRecordDeclaration name: name fields: (self parseFieldsUntil: ']')) at: place ].
+	self skipAnnotations.
+	((self tokenAfter: 1) is: '{') ifTrue: [
+		^ self declareType: (DLSumDeclaration name: name branches: self parseBranches) at: place ].
 	names := OrderedCollection with: self qualifiedName.
 	[ self skip: '|' ] whileTrue: [ names add: self qualifiedName ].
 	self
@@ -606,9 +668,9 @@ DLParser >> parseWord [
 	start := self token.
 	word := start value.
 	(self seesAnyOf: #( 'count' 'sum' 'min' 'max' 'mean' )) ifTrue: [ ^ self parseAggregate ].
-	word = 'nil' ifTrue: [ self refusePart: 'record' ].
 	word = 'recursive_iteration_cnt' ifTrue: [ self refusePart: word ].
 	self next.
+	word = 'nil' ifTrue: [ ^ self placed: (DLTerm from: nil) at: start ].
 	word = 'as' ifTrue: [ ^ self parseCastAt: start ].
 	word = 'autoinc' ifTrue: [
 			self expect: '('.

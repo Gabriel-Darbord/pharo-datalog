@@ -17,6 +17,12 @@ DLFixedRelation >> add: aFact [
 	self refuseToChange
 ]
 
+{ #category : 'facts' }
+DLFixedRelation >> addTuple: anArray [
+
+	self refuseToChange
+]
+
 { #category : 'evaluation' }
 DLFixedRelation >> forgetAnswers [
 	"What I know does not depend on the rules."

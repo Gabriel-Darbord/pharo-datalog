@@ -123,6 +123,12 @@ DLQuery >> prepare [
 	super prepare
 ]
 
+{ #category : 'accessing' }
+DLQuery >> records [
+
+	^ outer records
+]
+
 { #category : 'declaring' }
 DLQuery >> relationNamed: aName ifAbsent: aBlock [
 

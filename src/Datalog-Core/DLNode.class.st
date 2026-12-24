@@ -58,6 +58,12 @@ DLNode >> isCall [
 ]
 
 { #category : 'testing' }
+DLNode >> isComparison [
+
+	^ false
+]
+
+{ #category : 'testing' }
 DLNode >> isComputedAlone [
 	"Must I be alone on a side of an equality, for the planner?"
 
@@ -98,6 +104,13 @@ DLNode >> isNegation [
 { #category : 'testing' }
 DLNode >> isOrder [
 	"Do I compare with `<`, `<=`, `>` or `>=`?"
+
+	^ false
+]
+
+{ #category : 'testing' }
+DLNode >> isRecord [
+	"Am I a record made from other terms?"
 
 	^ false
 ]

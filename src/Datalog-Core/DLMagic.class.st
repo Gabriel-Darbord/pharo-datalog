@@ -112,17 +112,17 @@ DLMagic >> hasFewFacts: aRelation [
 
 { #category : 'testing' }
 DLMagic >> is: aLiteral fewFor: aSet [
-	"Does the literal give few values to its variables, when those in the set have few? A value that is computed from others does not count: asking for it could make new values without end."
+	"Does the literal give few values to its variables, when those in the set have few? A value that is computed from others does not count: asking for it could make new values without end. The values in a record do: there are only so many."
 
 	aLiteral isAtom ifTrue: [
 			^ (aLiteral arguments anySatisfy: [ :each | self is: each in: aSet ]) or: [
 				  self hasFewFacts: (query relationNamed: aLiteral relationName) ] ].
-	^ aLiteral isEquality and: [
-			  aLiteral right isComputedAlone not and: [
-					  {
-						  aLiteral left.
-						  aLiteral right } anySatisfy: [ :side |
-						  side variableNames isEmpty or: [ side isVariable and: [ aSet includes: side name ] ] ] ] ]
+	aLiteral isEquality ifFalse: [ ^ false ].
+	aLiteral right isRecord ifTrue: [ ^ self is: aLiteral left in: aSet ].
+	^ aLiteral right isComputedAlone not and: [
+			  {
+				  aLiteral left.
+				  aLiteral right } anySatisfy: [ :side | side variableNames isEmpty or: [ side isVariable and: [ aSet includes: side name ] ] ] ]
 ]
 
 { #category : 'testing' }

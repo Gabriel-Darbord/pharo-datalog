@@ -103,13 +103,14 @@ DLConstant >> value: anObject [
 
 { #category : 'printing' }
 DLConstant >> writeOn: aStream [
-	"A string and a number print as in the text of a rule. Any other object prints itself between < and >, which no parser reads back."
+	"A string, a number and a record print as in the text of a rule. Any other object prints itself between < and >, which no parser reads back."
 
+	value ifNil: [ ^ aStream nextPutAll: 'nil' ].
 	value isString ifTrue: [ ^ self writeString: value on: aStream ].
 	value isInteger ifTrue: [
 			aStream print: value.
 			^ kind = #unsigned ifTrue: [ aStream nextPut: $u ] ].
-	value isFloat ifTrue: [ ^ aStream print: value ].
+	(value isFloat or: [ value isKindOf: DLRecord ]) ifTrue: [ ^ aStream print: value ].
 	aStream
 		nextPut: $<;
 		print: value;

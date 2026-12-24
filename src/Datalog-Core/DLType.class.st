@@ -32,6 +32,19 @@ DLType >> isEquivalentTo: aType [
 ]
 
 { #category : 'testing' }
+DLType >> isPrimitive [
+	"Am I made of numbers or strings?"
+
+	^ true
+]
+
+{ #category : 'testing' }
+DLType >> isRecord [
+
+	^ false
+]
+
+{ #category : 'testing' }
 DLType >> isRoot [
 
 	^ false
@@ -41,6 +54,12 @@ DLType >> isRoot [
 DLType >> isSubtypeOf: aType [
 
 	^ self == aType or: [ (self isUnder: aType) or: [ aType hasElementAbove: self ] ]
+]
+
+{ #category : 'testing' }
+DLType >> isSum [
+
+	^ false
 ]
 
 { #category : 'testing' }
@@ -58,7 +77,7 @@ DLType >> isUnion [
 
 { #category : 'accessing' }
 DLType >> kind [
-	"#number, #unsigned, #float or #symbol."
+	"#number, #unsigned, #float, #symbol, or the name of a record or of a sum type."
 
 	^ self root name
 ]

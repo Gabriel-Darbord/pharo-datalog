@@ -21,15 +21,28 @@ DLDirective class >> kind: aSymbol relationName: aString parameters: aDictionary
 ]
 
 { #category : 'accessing' }
-DLDirective >> fileNameOr: aString [
+DLDirective >> fileNameFor: aRelation [
+	"What `filename` says, or the name of the relation."
 
-	^ (self parameterAt: 'filename' ifAbsent: [ aString ]) asFileReference
+	^ (self parameterAt: 'filename' ifAbsent: [
+			   aRelation name , (self isJson
+				    ifTrue: [ '.json' ]
+				    ifFalse: [
+						    kind = #input
+							    ifTrue: [ '.facts' ]
+							    ifFalse: [ '.csv' ] ]) ]) asFileReference
 ]
 
 { #category : 'testing' }
 DLDirective >> isForTerminal [
 
-	^ (self parameterAt: 'IO' ifAbsent: [ 'file' ]) beginsWith: 'stdout'
+	^ self way = 'json' or: [ self way beginsWith: 'stdout' ]
+]
+
+{ #category : 'testing' }
+DLDirective >> isJson [
+
+	^ #( 'json' 'jsonfile' ) includes: self way
 ]
 
 { #category : 'testing' }
@@ -84,11 +97,17 @@ DLDirective >> sizeLimit [
 DLDirective >> unsupportedPart [
 	"What I ask for and the engine does not have, in a word, or nil."
 
-	| way |
 	(self parameterAt: 'compress' ifAbsent: [ 'false' ]) asString = 'true' ifTrue: [ ^ 'compressed file' ].
 	(self parameterAt: 'rfc4180' ifAbsent: [ 'false' ]) asString = 'true' ifTrue: [ ^ 'rfc4180' ].
-	way := self parameterAt: 'IO' ifAbsent: [ 'file' ].
-	^ (#( 'file' 'stdout' 'stdoutprintsize' ) includes: way) ifFalse: [ way ]
+	(kind = #input and: [ self way = 'json' ]) ifTrue: [ ^ 'input from the terminal' ].
+	^ (#( 'file' 'stdout' 'stdoutprintsize' 'json' 'jsonfile' ) includes: self way) ifFalse: [ self way ]
+]
+
+{ #category : 'accessing' }
+DLDirective >> way [
+	"Where the facts come from or go to. `json` is JSON on the terminal, and `jsonfile` in a file."
+
+	^ self parameterAt: 'IO' ifAbsent: [ 'file' ]
 ]
 
 { #category : 'printing' }

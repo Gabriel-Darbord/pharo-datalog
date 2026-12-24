@@ -33,7 +33,8 @@ DLTypeLearner >> versionOf: aCall [
 	^ (aCall functor signaturesFor: arguments size)
 		  detect: [ :signature |
 				  (results includes: signature result) and: [
-					  (1 to: arguments size) allSatisfy: [ :index | (arguments at: index) includes: (signature argumentAt: index) ] ] ]
+						  signature takesAnything or: [
+							  (1 to: arguments size) allSatisfy: [ :index | (arguments at: index) includes: (signature argumentAt: index) ] ] ] ]
 		  ifNone: [ nil ]
 ]
 

@@ -18,7 +18,8 @@ Class {
 	#instVars : [
 		'relation',
 		'delimiter',
-		'headers'
+		'headers',
+		'patterns'
 	],
 	#category : 'Datalog-Core-Files',
 	#package : 'Datalog-Core',
@@ -33,8 +34,12 @@ DLFactFile class >> for: aRelation [
 
 { #category : 'instance creation' }
 DLFactFile class >> for: aRelation directive: aDirective [
-	"The parameters are those of Souffle: `delimiter` and `headers`."
+	"The parameters are those of Souffle: `delimiter` and `headers`, or `format` for a file in JSON."
 
+	aDirective isJson ifTrue: [
+			^ (DLJsonFile for: aRelation)
+				  isNamed: (aDirective parameterAt: 'format' ifAbsent: [ 'list' ]) = 'object';
+				  yourself ].
 	^ (self for: aRelation)
 		  delimiter: (aDirective parameterAt: 'delimiter' ifAbsent: [ String tab ]);
 		  headers: (aDirective parameterAt: 'headers' ifAbsent: [ 'false' ]) asString = 'true';
@@ -53,7 +58,7 @@ DLFactFile >> factIn: aString line: anInteger [
 
 	| parts |
 	relation arity = 0 ifTrue: [ ^ #(  ) ].
-	parts := aString splitOn: delimiter.
+	parts := self split: aString.
 	parts size < relation arity ifTrue: [ self refuse: aString line: anInteger ].
 	^ (1 to: relation arity) collect: [ :each |
 		  self valueOf: (parts at: each) kind: (relation kinds at: each) ifNot: [ self refuse: aString line: anInteger ] ]
@@ -64,6 +69,22 @@ DLFactFile >> headers: aBoolean [
 	"Is the first line the names of the columns?"
 
 	headers := aBoolean
+]
+
+{ #category : 'testing' }
+DLFactFile >> isRecord: aKindOrNil [
+
+	^ aKindOrNil isNotNil and: [ (DLTypes primitives includes: aKindOrNil) not ]
+]
+
+{ #category : 'private' }
+DLFactFile >> patternFor: aKind [
+	"What a number looks like. It is made once for a file, which can have many numbers."
+
+	^ patterns at: aKind ifAbsentPut: [
+			  (aKind = #float
+				   ifTrue: [ '[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?|[+-]?(inf|nan)' ]
+				   ifFalse: [ '[+-]?(0x[0-9a-fA-F]+|0b[01]+|[0-9]+)' ]) asRegex ]
 ]
 
 { #category : 'reading' }
@@ -77,7 +98,7 @@ DLFactFile >> readFrom: aStream [
 			line := line + 1.
 			text := aStream upTo: Character lf.
 			(text isNotEmpty and: [ text last = Character cr ]) ifTrue: [ text := text allButLast ].
-			relation add: (self factIn: text line: line) ]
+			relation addTuple: (self factIn: text line: line) ]
 ]
 
 { #category : 'reading' }
@@ -98,7 +119,29 @@ DLFactFile >> setRelation: aRelation [
 
 	relation := aRelation.
 	delimiter := String tab.
-	headers := false
+	headers := false.
+	patterns := Dictionary new
+]
+
+{ #category : 'private' }
+DLFactFile >> split: aString [
+	"A comma between two values of a record does not end the record."
+
+	| parts depth start |
+	((delimiter includes: $,) and: [ relation kinds anySatisfy: [ :each | self isRecord: each ] ]) ifFalse: [
+		^ aString splitOn: delimiter ].
+	parts := OrderedCollection new.
+	depth := 0.
+	start := 1.
+	aString withIndexDo: [ :each :index |
+			('[(' includes: each) ifTrue: [ depth := depth + 1 ].
+			('])' includes: each) ifTrue: [ depth := depth - 1 ].
+			(depth = 0 and: [ index >= start and: [ aString includesSubstring: delimiter at: index ] ]) ifTrue: [
+					parts add: (aString copyFrom: start to: index - 1).
+					start := index + delimiter size ] ].
+	^ parts
+		  add: (aString copyFrom: start to: aString size);
+		  yourself
 ]
 
 { #category : 'writing' }
@@ -112,14 +155,14 @@ DLFactFile >> textOf: aValue [
 
 { #category : 'reading' }
 DLFactFile >> valueOf: aString kind: aKindOrNil ifNot: aBlock [
-	"The whole text must be the number."
+	"The whole text must be the number, or the record."
 
 	| text |
 	(aKindOrNil isNil or: [ aKindOrNil = #symbol ]) ifTrue: [ ^ aString ].
+	(self isRecord: aKindOrNil) ifTrue: [
+		^ (DLRecordReader for: self in: relation program) read: aString kind: aKindOrNil ifNot: aBlock ].
 	text := aString trimBoth.
-	((aKindOrNil = #float
-		  ifTrue: [ '[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?|[+-]?(inf|nan)' ]
-		  ifFalse: [ '[+-]?(0x[0-9a-fA-F]+|0b[01]+|[0-9]+)' ]) asRegex matches: text) ifFalse: [ ^ aBlock value ].
+	((self patternFor: aKindOrNil) matches: text) ifFalse: [ ^ aBlock value ].
 	^ [ (relation program arithmeticFor: aKindOrNil) convert: text ]
 		  on: DLEvaluationError
 		  do: [ :error | error return: aBlock value ]
@@ -129,8 +172,18 @@ DLFactFile >> valueOf: aString kind: aKindOrNil ifNot: aBlock [
 DLFactFile >> write: someValues on: aStream [
 
 	someValues ifEmpty: [ aStream nextPutAll: '()' ].
-	someValues do: [ :each | aStream nextPutAll: (self textOf: each) ] separatedBy: [ aStream nextPutAll: delimiter ].
+	someValues do: [ :each | self writeValue: each on: aStream ] separatedBy: [ aStream nextPutAll: delimiter ].
 	aStream lf
+]
+
+{ #category : 'private' }
+DLFactFile >> write: aRecord on: aStream between: aCharacter and: anotherCharacter [
+
+	aStream nextPut: aCharacter.
+	1 to: aRecord size do: [ :each |
+			each > 1 ifTrue: [ aStream nextPutAll: ', ' ].
+			self writeValue: (aRecord at: each) on: aStream ].
+	aStream nextPut: anotherCharacter
 ]
 
 { #category : 'writing' }
@@ -157,4 +210,28 @@ DLFactFile >> writeTitledOn: aStream [
 	aStream
 		nextPutAll: '===============';
 		lf
+]
+
+{ #category : 'private' }
+DLFactFile >> writeValue: aValue on: aStream [
+
+	aValue ifNil: [ ^ aStream nextPutAll: 'nil' ].
+	(aValue isKindOf: DLRecord) ifFalse: [ ^ aStream nextPutAll: (self textOf: aValue) ].
+	aValue tag
+		ifNil: [
+				self
+					write: aValue
+					on: aStream
+					between: $[
+					and: $] ]
+		ifNotNil: [ :tag |
+				aStream
+					nextPut: $$;
+					nextPutAll: tag.
+				aValue isEmpty ifFalse: [
+						self
+							write: aValue
+							on: aStream
+							between: $(
+							and: $) ] ]
 ]

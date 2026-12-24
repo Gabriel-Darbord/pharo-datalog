@@ -196,7 +196,7 @@ DLChecker >> checkLayers [
 
 { #category : 'checking' }
 DLChecker >> checkNamesIn: aClause nodes: someNodes literals: someLiterals known: someNames [
-	"Every variable needs an atom or an equality that gives it a value. A variable of an aggregate can have it inside or outside, but one of its target only inside."
+	"Every variable needs an atom or an equality that gives it a value, and so does every record. A variable of an aggregate can have it inside or outside, but one of its target only inside."
 
 	| known witnesses free |
 	known := self namesIn: someLiterals known: someNames excluded: nil.
@@ -211,6 +211,11 @@ DLChecker >> checkNamesIn: aClause nodes: someNodes literals: someLiterals known
 					(each isVariable and: [ (known includes: each name) not and: [ (free includes: each name) not ] ]) ifTrue: [
 							free add: each name.
 							self reportFree: each in: aClause known: known ] ] ].
+	self
+		checkRecordsIn: aClause
+		nodes: someNodes
+		literals: someLiterals
+		known: known.
 	(someNodes flatCollect: [ :node | self aggregatesAtopOf: node ]) do: [ :each |
 			self
 				checkNamesIn: aClause
@@ -270,6 +275,23 @@ DLChecker >> checkReadinessOf: aLiteral in: aClause known: someNames [
 	^ false
 ]
 
+{ #category : 'checking' }
+DLChecker >> checkRecordsIn: aClause nodes: someNodes literals: someLiterals known: someNames [
+	"In `[x, _] = [_, 1]`, nothing says which record is meant."
+
+	| grounding |
+	grounding := DLGrounding
+		             in: program
+		             literals: someLiterals
+		             known: someNames
+		             excluded: nil.
+	someNodes do: [ :node |
+			node outerNodesDo: [ :each |
+					(each isRecord and: [
+						 (each outerVariableNames allSatisfy: [ :name | someNames includes: name ]) and: [ (grounding grounds: each) not ] ])
+						ifTrue: [ self report: #ungrounded text: 'Nothing gives a value to ' , each printString at: (self placed: each or: aClause) ] ] ]
+]
+
 { #category : 'checking relations' }
 DLChecker >> checkRelations [
 
@@ -297,14 +319,16 @@ DLChecker >> checkTypes [
 
 { #category : 'checking' }
 DLChecker >> checkUnnamed [
-	"`_` is only for the arguments of an atom of a body: anywhere else, it says that a value is needed and which one does not matter. In `_ = max n : { size(c, n) }`, only the witness c matters."
+	"`_` is only for the arguments of an atom of a body: anywhere else, it says that a value is needed and which one does not matter. In `_ = max n : { size(c, n) }`, only the witness c matters. In a record, `_` is right when the record is known: this is looked at with the variables."
 
-	program rules do: [ :rule |
-			rule heads do: [ :head | self checkHead: head of: rule ].
-			rule body nodesDo: [ :node |
-					(node isAtom or: [ node isEquality and: [ node left isAggregate or: [ node right isAggregate ] ] ]) ifFalse: [
-							node children do: [ :each |
-								each isUnnamed ifTrue: [ self report: #unnamed text: '_ has no value to use here' at: (self placed: each or: node) ] ] ] ] ]
+	program rules do: [ :rule | rule heads do: [ :head | self checkHead: head of: rule ] ].
+	program clauses do: [ :clause |
+			clause literals do: [ :literal |
+					literal nodesDo: [ :node |
+							(node isAtom or: [ node isRecord or: [ node isEquality and: [ node left isAggregate or: [ node right isAggregate ] ] ] ])
+								ifFalse: [
+										node children do: [ :each |
+											each isUnnamed ifTrue: [ self report: #unnamed text: '_ has no value to use here' at: (self placed: each or: node) ] ] ] ] ] ]
 ]
 
 { #category : 'checking' }

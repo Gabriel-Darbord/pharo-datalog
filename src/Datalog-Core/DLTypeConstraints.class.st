@@ -31,6 +31,20 @@ DLTypeConstraints >> bound: aNode by: aType [
 		self set: aNode to: ((self typesOf: aNode) ifNil: [ Set with: aType ] ifNotNil: [ :types | self common: types with: { aType } ]) ]
 ]
 
+{ #category : 'private' }
+DLTypeConstraints >> bound: aNode byField: anIndex of: aRecordTerm [
+	"The record says nothing before it has a type itself. Then only those with enough fields are left."
+
+	constraints add: [
+			(self typesOf: aRecordTerm) ifNotNil: [ :types |
+					| fitting found |
+					fitting := types select: [ :each | each isRecord and: [ each fields size >= anIndex ] ].
+					self set: aRecordTerm to: fitting.
+					found := fitting collect: [ :each | each typeAt: anIndex of: nil ].
+					(found includes: nil) ifFalse: [
+						self set: aNode to: ((self typesOf: aNode) ifNil: [ found ] ifNotNil: [ :former | self common: former with: found ]) ] ] ]
+]
+
 { #category : 'demanding' }
 DLTypeConstraints >> bound: aNode byNode: anotherNode [
 
@@ -42,7 +56,8 @@ DLTypeConstraints >> bound: aNode byNode: anotherNode [
 { #category : 'testing' }
 DLTypeConstraints >> can: aCall be: aSignature [
 
-	aCall arguments withIndexDo: [ :each :index | (self can: each beOfKind: (aSignature argumentAt: index)) ifFalse: [ ^ false ] ].
+	aSignature takesAnything ifFalse: [
+		aCall arguments withIndexDo: [ :each :index | (self can: each beOfKind: (aSignature argumentAt: index)) ifFalse: [ ^ false ] ] ].
 	^ self can: aCall beOfKind: aSignature result
 ]
 
@@ -119,7 +134,8 @@ DLTypeConstraints >> keepRootsOf: aNode and: anotherNode [
 { #category : 'private' }
 DLTypeConstraints >> rootsOf: aNode [
 
-	^ (self typesOf: aNode) ifNotNil: [ :types | types reject: [ :each | each isUnion ] thenCollect: [ :each | each root ] ]
+	^ (self typesOf: aNode) ifNotNil: [ :types |
+		  types reject: [ :each | each isUnion or: [ each isPrimitive not ] ] thenCollect: [ :each | each root ] ]
 ]
 
 { #category : 'private' }
@@ -179,14 +195,28 @@ DLTypeConstraints >> visitAggregate: anAggregate [
 
 { #category : 'visiting' }
 DLTypeConstraints >> visitAtom: anAtom [
-	"A body gives types to its variables. A head and a negation only ask for values of the right root here: the checks come after."
+	"A body gives types to its variables. A head and a negation only ask for values of the right root here: the checks come after. For a sum type they say nothing."
 
 	| isSink |
 	isSink := sinks includes: anAtom.
 	typing argumentsOf: anAtom do: [ :argument :type |
-			self bound: argument by: (isSink
-					 ifTrue: [ type root ]
-					 ifFalse: [ type ]) ]
+			(isSink and: [ type isSum ]) ifFalse: [
+					self bound: argument by: (isSink
+							 ifTrue: [ type root ]
+							 ifFalse: [ type ]) ] ]
+]
+
+{ #category : 'visiting' }
+DLTypeConstraints >> visitBranch: aBranchTerm [
+	"The name says the type."
+
+	| type |
+	type := typing typeWithBranch: aBranchTerm tag.
+	type ifNil: [ ^ self ].
+	self bound: aBranchTerm by: type.
+	(type fieldsOf: aBranchTerm tag) size = aBranchTerm arguments size ifFalse: [ ^ self ].
+	aBranchTerm arguments withIndexDo: [ :each :index |
+		(type typeAt: index of: aBranchTerm tag) ifNotNil: [ :found | self bound: each by: found ] ]
 ]
 
 { #category : 'visiting' }
@@ -234,4 +264,10 @@ DLTypeConstraints >> visitCounter: aCounter [
 DLTypeConstraints >> visitNegation: aNegation [
 
 	sinks add: aNegation atom
+]
+
+{ #category : 'visiting' }
+DLTypeConstraints >> visitRecord: aRecordTerm [
+
+	aRecordTerm arguments withIndexDo: [ :each :index | self bound: each byField: index of: aRecordTerm ]
 ]

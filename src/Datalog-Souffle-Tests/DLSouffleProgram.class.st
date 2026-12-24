@@ -57,10 +57,12 @@ DLSouffleProgram class >> kinds [
 		  ('IO relation' -> #inline).
 		  ('Cannot inline' -> #inline).
 		  ('Witness problem' -> #witness).
-		  ('Ungrounded variable' -> #ungrounded).
+		  ('Ungrounded' -> #ungrounded).
 		  ('Infinite descent' -> #circularType).
 		  ('Union type' -> #mixedUnion).
 		  ('Subset type' -> #subsetOfUnion).
+		  ('Branch argument' -> #type).
+		  ('Branch ' -> #branch).
 		  ('Invalid execution order' -> #plan).
 		  ('execution plan' -> #plan).
 		  ('Ignored execution plan' -> #plan).
@@ -81,6 +83,15 @@ DLSouffleProgram >> answerOf: aRelation [
 	((self textIn: 'dl') includesSubstring: '.pragma "magic-transform"') ifFalse: [ ^ aRelation ].
 	variables := aRelation columns collect: [ :each | DLVariable named: each name asSymbol ].
 	^ (DLQuery to: program literal: aRelation @ variables names: (variables collect: [ :each | each name ])) answer
+]
+
+{ #category : 'private' }
+DLSouffleProgram >> beginningOfPlaceFor: aKind [
+	"Most errors say the line themselves. For some, the lines after them say it, and there can be several."
+
+	aKind = #stratification ifTrue: [ ^ 'has cyclic' ].
+	aKind = #branch ifTrue: [ ^ 'Branch ' ].
+	^ 'Error: '
 ]
 
 { #category : 'comparing' }
@@ -149,13 +160,13 @@ DLSouffleProgram >> compareAnswers [
 	program directives: #output do: [ :directive :relation |
 			directive isForTerminal ifFalse: [
 					| file |
-					file := directory / (directive fileNameOr: relation name , '.csv') basename.
+					file := directory / (directive fileNameFor: relation) basename.
 					names add: file basename.
 					file exists
 						ifFalse: [ self say: #different because: 'no file for ' , relation name ]
 						ifTrue: [ self compare: (self answerOf: relation) with: file directive: directive ] ] ].
 	directory files do: [ :each |
-			(each extension = 'csv' and: [ (names includes: each basename) not ]) ifTrue: [
+			((#( 'csv' 'json' ) includes: each extension) and: [ (names includes: each basename) not ]) ifTrue: [
 				self say: #different because: 'no relation for ' , each basename ] ].
 	self compareTerminal
 ]
@@ -237,9 +248,7 @@ DLSouffleProgram >> expectedProblems [
 	problems := Set new.
 	(self textIn: 'err') linesDo: [ :line |
 			(line beginsWith: 'Error: ') ifTrue: [ kind := self kindOf: (line allButFirst: 7) ].
-			mark := kind = #stratification
-				        ifTrue: [ 'has cyclic' ]
-				        ifFalse: [ 'Error: ' ].
+			mark := self beginningOfPlaceFor: kind.
 			((line beginsWith: mark) and: [ (line includesSubstring: '<inlined_') not ]) ifTrue: [
 				problems add: kind -> (self lineIn: line) ] ].
 	^ problems

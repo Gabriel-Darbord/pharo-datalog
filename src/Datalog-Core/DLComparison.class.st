@@ -44,6 +44,12 @@ DLComparison >> isAboutText [
 ]
 
 { #category : 'testing' }
+DLComparison >> isComparison [
+
+	^ true
+]
+
+{ #category : 'testing' }
 DLComparison >> isEquality [
 
 	^ operator = '='
