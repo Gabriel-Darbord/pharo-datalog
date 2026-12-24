@@ -232,6 +232,20 @@ DLFunctor >> isInfix [
 	^ infix
 ]
 
+{ #category : 'testing' }
+DLFunctor >> isOperatorFor: aNumberOfArguments [
+	"Is the operation written between its two arguments with a sign, not with a name? The types of its arguments can then be different, when they have the same root."
+
+	^ aNumberOfArguments = 2 and: [ #( '+' '-' '*' '/' '%' '^' ) includes: name ]
+]
+
+{ #category : 'testing' }
+DLFunctor >> isTyped [
+	"Do my versions say which types they take?"
+
+	^ true
+]
+
 { #category : 'accessing' }
 DLFunctor >> name [
 

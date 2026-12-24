@@ -6,7 +6,9 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'program',
-		'problems'
+		'problems',
+		'clauses',
+		'inliner'
 	],
 	#category : 'Datalog-Core-Analysis',
 	#package : 'Datalog-Core',
@@ -31,15 +33,36 @@ DLChecker >> aggregatesAtopOf: aNode [
 
 { #category : 'checking' }
 DLChecker >> check [
-	"Each step takes for granted that the ones before found nothing."
+	"Find as many problems as possible before I tell them."
 
+	self checkRelations.
+	self checkFiles.
 	self checkAtoms.
-	self stopAtProblems.
 	self checkUnnamed.
+	self checkCounters.
 	self checkGrounding.
-	self stopAtProblems.
+	self checkAggregates.
+	(DLInlineChecker on: program) check problems do: [ :each | problems add: each ].
+	self checkTypes.
 	self checkLayers.
+	self stopAtProblems.
+	self checkPlans.
 	self stopAtProblems
+]
+
+{ #category : 'checking' }
+DLChecker >> checkAggregates [
+	"Two aggregates cannot wait for each other."
+
+	program rules do: [ :rule |
+			rule clauses do: [ :clause |
+					| literals |
+					literals := clause literals select: [ :each | (self aggregatesAtopOf: each) isNotEmpty ].
+					literals do: [ :one |
+							literals do: [ :other |
+									((self is: one waitingFor: other) and: [ self is: other waitingFor: one ]) ifTrue: [
+											(self aggregatesAtopOf: one) do: [ :each |
+												self report: #aggregate text: 'Two aggregates each need a value from the other one' at: (self placed: each or: clause) ] ] ] ] ] ]
 ]
 
 { #category : 'checking' }
@@ -70,32 +93,77 @@ DLChecker >> checkAtoms [
 ]
 
 { #category : 'checking' }
+DLChecker >> checkColumnsOf: aRelation [
+
+	| names |
+	names := Set new.
+	aRelation columns do: [ :each |
+			(each hasType and: [ (program types isDeclared: each typeName) not ]) ifTrue: [
+				self report: #undefinedType text: 'There is no type ' , each typeName at: each ].
+			(names includes: each name) ifTrue: [ self report: #redefinition text: 'There is already a column ' , each name at: each ].
+			names add: each name ]
+]
+
+{ #category : 'checking' }
+DLChecker >> checkCounters [
+
+	| layers |
+	layers := DLLayers of: (program rules flatCollect: [ :each | each clauses ]) in: program.
+	layers clauses do: [ :clause |
+			(layers isRecursive: clause) ifTrue: [
+					clause nodesDo: [ :each |
+							each isCounter ifTrue: [
+									self
+										report: #counter
+										text: 'autoinc() cannot be in a rule that depends on itself: it would never end'
+										at: (self placed: each or: clause) ] ] ] ]
+]
+
+{ #category : 'checking relations' }
+DLChecker >> checkEquivalence: aRelation [
+
+	aRelation arity = 2 ifFalse: [
+		^ self report: #equivalence text: 'An equivalence has two columns, which ' , aRelation name , ' has not' at: aRelation ].
+	aRelation columns first typeName = aRelation columns last typeName ifFalse: [
+		self report: #equivalence text: 'The two columns of the equivalence ' , aRelation name , ' have different types' at: aRelation ]
+]
+
+{ #category : 'checking' }
+DLChecker >> checkFiles [
+
+	program directives do: [ :each |
+			program
+				relationNamed: each relationName
+				ifAbsent: [ self report: #undefinedRelation text: 'There is no relation ' , each relationName at: each ].
+			each unsupportedPart ifNotNil: [ :part | self report: #unsupported text: 'Not supported here: ' , part at: each ] ]
+]
+
+{ #category : 'checking' }
 DLChecker >> checkGrounding [
 
-	program rules do: [ :rule |
-			rule isFact ifFalse: [
-					rule clauses do: [ :each |
-							self
-								checkNamesIn: each
-								nodes: each children
-								literals: each literals
-								known: #(  ) ] ] ]
+	self inliner clauses do: [ :each |
+			each rule isFact ifFalse: [
+					self
+						checkNamesIn: each
+						nodes: each children
+						literals: each literals
+						known: #(  ) ] ]
 ]
 
 { #category : 'checking' }
 DLChecker >> checkHead: anAtom of: aRule [
 
 	anAtom outerNodesDo: [ :each |
+			(aRule isFact and: [ each isVariable or: [ each isUnnamed or: [ each isCounter ] ] ]) ifTrue: [
+				self report: #notConstant text: 'A fact has only values, not ' , each printString at: (self placed: each or: anAtom) ].
 			each isUnnamed ifTrue: [
-				self report: #unnamedInHead text: 'The head of a rule cannot have _' at: (self placed: each or: anAtom) ].
-			(aRule isFact and: [ each isVariable ]) ifTrue: [
-				self report: #variableInFact text: 'A fact cannot have a variable: ' , each name at: (self placed: each or: anAtom) ] ]
+				self report: #unnamedInHead text: 'The head of a rule cannot have _' at: (self placed: each or: anAtom) ] ]
 ]
 
 { #category : 'checking' }
 DLChecker >> checkLayers [
 
-	(DLLayers of: program clauses in: program) violationsDo: [ :clause :atom |
+	(DLLayers of: self inliner clauses in: program) violationsDo: [ :clause :atom |
 			self
 				report: #stratification
 				text: (String streamContents: [ :stream |
@@ -110,51 +178,109 @@ DLChecker >> checkLayers [
 DLChecker >> checkNamesIn: aClause nodes: someNodes literals: someLiterals known: someNames [
 	"Every variable needs an atom or an equality that gives it a value. A variable of an aggregate can have it inside or outside."
 
-	| known aggregates witnesses |
-	aggregates := someNodes flatCollect: [ :node | self aggregatesAtopOf: node ].
-	known := (DLGrounding
-		          in: program
-		          literals: someLiterals
-		          known: someNames
-		          excluded: nil) names.
-	witnesses := (aggregates select: [ :each | each hasWitnesses ]) flatCollect: [ :each | self namesIn: each known: known ].
-	known := (DLGrounding
-		          in: program
-		          literals: someLiterals
-		          known: known , witnesses
-		          excluded: nil) names.
+	| known witnesses free |
+	known := self namesIn: someLiterals known: someNames excluded: nil.
+	witnesses := (someNodes flatCollect: [ :node | self witnessedAggregatesIn: node ]) flatCollect: [ :each |
+		             self namesIn: each known: known ].
+	known := self namesIn: someLiterals known: known , witnesses excluded: nil.
+	free := Set new.
 	someNodes do: [ :node |
 			node outerNodesDo: [ :each |
-					(each isVariable and: [ (known includes: each name) not ]) ifTrue: [
-							self
-								reportFree: each
-								in: aClause
-								aggregates: aggregates
-								known: known ] ] ].
-	aggregates do: [ :each |
-			| around |
-			around := (DLGrounding
-				           in: program
-				           literals: someLiterals
-				           known: someNames
-				           excluded: each) names.
+				(each isVariable and: [ (known includes: each name) not and: [ (free includes: each name) not ] ]) ifTrue: [
+						free add: each name.
+						self reportFree: each in: aClause known: known ] ] ].
+	(someNodes flatCollect: [ :node | self aggregatesAtopOf: node ]) do: [ :each |
 			self
 				checkNamesIn: aClause
 				nodes: each children
 				literals: (self literalsOf: each)
-				known: around ]
+				known: (self namesIn: someLiterals known: someNames excluded: each) ]
+]
+
+{ #category : 'checking' }
+DLChecker >> checkOrders: aPlan of: aClause [
+
+	| size |
+	size := aClause literals count: [ :each | each isAtom ].
+	aPlan do: [ :order |
+			order sorted asArray = (1 to: size) asArray ifFalse: [
+				self report: #plan text: 'The plan must have each number from 1 to ' , size printString , ' once' at: aClause rule ] ]
+]
+
+{ #category : 'checking' }
+DLChecker >> checkPlans [
+	"An order names each atom of the body once, by its number. There is a version for each atom that depends on the rule itself."
+
+	| layers |
+	layers := DLLayers of: self inliner clauses in: program.
+	layers clauses do: [ :clause |
+			clause rule plan ifNotNil: [ :plan |
+					self checkOrders: plan of: clause.
+					self checkVersions: plan of: clause with: (layers recursiveAtomsOf: clause) size ] ]
+]
+
+{ #category : 'checking relations' }
+DLChecker >> checkRelations [
+
+	program redeclared do: [ :each | self report: #redefinition text: 'There is already a relation ' , each name at: each ].
+	program relations do: [ :each |
+			(program typeDeclarations anySatisfy: [ :declaration | declaration name = each name ]) ifTrue: [
+				self report: #redefinition text: 'There is already a type ' , each name at: each ].
+			self checkColumnsOf: each.
+			each isEquivalence ifTrue: [ self checkEquivalence: each ] ]
+]
+
+{ #category : 'checking' }
+DLChecker >> checkTypes [
+	"The types of the terms mean something only when those of the columns do."
+
+	| isRight |
+	isRight := true.
+	program types problemsDo: [ :kind :text :declaration |
+			isRight := false.
+			self report: kind text: text at: declaration ].
+	isRight ifFalse: [ ^ self ].
+	clauses := self inliner clauses collect: [ :each | self typed: each ].
+	self inliner openClauses do: [ :each | self typed: each ]
 ]
 
 { #category : 'checking' }
 DLChecker >> checkUnnamed [
-	"`_` is only for the arguments of an atom of a body: anywhere else, it says that a value is needed and which one does not matter."
+	"`_` is only for the arguments of an atom of a body: anywhere else, it says that a value is needed and which one does not matter. In `_ = max n : { size(c, n) }`, only the witness c matters."
 
 	program rules do: [ :rule |
 			rule heads do: [ :head | self checkHead: head of: rule ].
 			rule body nodesDo: [ :node |
-					node isAtom ifFalse: [
+					(node isAtom or: [ node isEquality and: [ node left isAggregate or: [ node right isAggregate ] ] ]) ifFalse: [
 							node children do: [ :each |
 								each isUnnamed ifTrue: [ self report: #unnamed text: '_ has no value to use here' at: (self placed: each or: node) ] ] ] ] ]
+]
+
+{ #category : 'checking' }
+DLChecker >> checkVersions: aPlan of: aClause with: anInteger [
+
+	aPlan keysDo: [ :each |
+			each >= (anInteger max: 1) ifTrue: [
+				self
+					report: #plan
+					text: 'The rule has no version ' , each printString , ', but only ' , anInteger printString
+					at: aClause rule ] ]
+]
+
+{ #category : 'accessing' }
+DLChecker >> inliner [
+
+	^ inliner ifNil: [ inliner := DLInliner on: program ]
+]
+
+{ #category : 'checking' }
+DLChecker >> is: aLiteral waitingFor: anotherLiteral [
+	"Does the first one use a variable that only the other one gives?"
+
+	| names given |
+	names := aLiteral variableNames copyWithoutAll: (self namesGivenBy: aLiteral).
+	given := self namesGivenBy: anotherLiteral.
+	^ names anySatisfy: [ :each | given includes: each ]
 ]
 
 { #category : 'checking' }
@@ -164,14 +290,36 @@ DLChecker >> literalsOf: anAggregate [
 ]
 
 { #category : 'checking' }
+DLChecker >> namesGivenBy: aLiteral [
+
+	| names |
+	names := (DLGrounding in: program literals: { aLiteral }) names.
+	(self aggregatesAtopOf: aLiteral) do: [ :each | names addAll: (self namesIn: each known: names) ].
+	^ names
+]
+
+{ #category : 'private' }
 DLChecker >> namesIn: anAggregate known: someNames [
 	"The names that get a value in the body."
 
+	^ self namesIn: (self literalsOf: anAggregate) known: someNames excluded: nil
+]
+
+{ #category : 'private' }
+DLChecker >> namesIn: someLiterals known: someNames excluded: anAggregateOrNil [
+
 	^ (DLGrounding
 		   in: program
-		   literals: (self literalsOf: anAggregate)
+		   literals: someLiterals
 		   known: someNames
-		   excluded: nil) names
+		   excluded: anAggregateOrNil) names
+]
+
+{ #category : 'accessing' }
+DLChecker >> openNames [
+	"The relations without facts of their own: their rules complete those that use them."
+
+	^ self inliner openNames
 ]
 
 { #category : 'checking' }
@@ -192,19 +340,27 @@ DLChecker >> program [
 	^ program
 ]
 
-{ #category : 'checking' }
+{ #category : 'reporting' }
 DLChecker >> report: aKind text: aString at: aNode [
+	"A rule can have several clauses: tell each problem once."
 
-	(problems anySatisfy: [ :each | each node == aNode and: [ each kind = aKind and: [ each text = aString ] ] ]) ifTrue: [ ^ self ].
+	(problems anySatisfy: [ :each |
+			 each kind = aKind and: [
+				 each text = aString and: [ each node == aNode or: [ aNode place isNotNil and: [ each place == aNode place ] ] ] ] ]) ifTrue: [
+		^ self ].
 	problems add: (DLProblem kind: aKind text: aString node: aNode)
 ]
 
-{ #category : 'checking' }
-DLChecker >> reportFree: aVariable in: aClause aggregates: someAggregates known: someNames [
+{ #category : 'reporting' }
+DLChecker >> reportFree: aVariable in: aClause known: someNames [
+	"Give the reason. An aggregate of the clause may know the variable, and keep it for itself."
 
 	| node isInside |
 	node := self placed: aVariable or: aClause.
-	isInside := someAggregates anySatisfy: [ :each | (self namesIn: each known: someNames) includes: aVariable name ].
+	isInside := false.
+	(aClause outerVariableNames includes: aVariable name) ifTrue: [
+			aClause nodesDo: [ :each |
+				(each isAggregate and: [ (self namesIn: each known: someNames) includes: aVariable name ]) ifTrue: [ isInside := true ] ] ].
 	isInside
 		ifTrue: [ self report: #witness text: aVariable name , ' has a value only inside an aggregate that is not min or max' at: node ]
 		ifFalse: [ self report: #ungrounded text: 'Nothing gives a value to ' , aVariable name at: node ]
@@ -221,4 +377,29 @@ DLChecker >> setProgram: aProgram [
 DLChecker >> stopAtProblems [
 
 	problems ifNotEmpty: [ DLProgramError signalProblems: problems ]
+]
+
+{ #category : 'checking' }
+DLChecker >> typed: aClause [
+
+	| typing |
+	typing := DLTyping of: aClause in: program.
+	typing problems do: [ :each | self report: each kind text: each text at: each node ].
+	^ typing clause
+]
+
+{ #category : 'accessing' }
+DLChecker >> typedClauses [
+	"The clauses with the types that were found in them. Only after #check."
+
+	^ clauses
+]
+
+{ #category : 'private' }
+DLChecker >> witnessedAggregatesIn: aNode [
+
+	| found |
+	found := OrderedCollection new.
+	aNode nodesDo: [ :each | (each isAggregate and: [ each hasWitnesses ]) ifTrue: [ found add: each ] ].
+	^ found
 ]

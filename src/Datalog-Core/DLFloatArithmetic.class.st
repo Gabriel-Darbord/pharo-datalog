@@ -34,6 +34,14 @@ DLFloatArithmetic >> plus: a with: b [
 	^ self settled: a + b
 ]
 
+{ #category : 'conversions' }
+DLFloatArithmetic >> stored: aValue ifNot: aBlock [
+
+	^ aValue isNumber
+		  ifTrue: [ self settled: aValue asFloat ]
+		  ifFalse: aBlock
+]
+
 { #category : 'arithmetic' }
 DLFloatArithmetic >> times: a with: b [
 

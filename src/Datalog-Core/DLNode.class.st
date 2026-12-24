@@ -14,6 +14,11 @@ Class {
 	#tag : 'Rules'
 }
 
+{ #category : 'visiting' }
+DLNode >> accept: aVisitor [
+	"Call the message of the visitor for my kind of node. Most kinds have none."
+]
+
 { #category : 'enumerating' }
 DLNode >> aggregates [
 	"The aggregates in me, without those inside another aggregate."
@@ -166,6 +171,13 @@ DLNode >> transform: aBlock [
 	^ aBlock value: (children isEmpty
 			   ifTrue: [ self ]
 			   ifFalse: [ self withChildren: (children collect: [ :each | each transform: aBlock ]) ])
+]
+
+{ #category : 'typing' }
+DLNode >> typeKey [
+	"What stands for me among the terms of a clause: all variables with one name are one term."
+
+	^ self
 ]
 
 { #category : 'enumerating' }

@@ -38,6 +38,12 @@ DLBlockFunctor >> expressionFor: someExpressions kind: aKind in: aScope [
 		  gathered: selector = #valueWithArguments:
 ]
 
+{ #category : 'testing' }
+DLBlockFunctor >> isTyped [
+
+	^ false
+]
+
 { #category : 'initialization' }
 DLBlockFunctor >> setBlock: aBlock [
 

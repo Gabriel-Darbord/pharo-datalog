@@ -58,6 +58,14 @@ DLTextArithmetic >> plus: a with: b [
 			  b }
 ]
 
+{ #category : 'conversions' }
+DLTextArithmetic >> stored: aValue ifNot: aBlock [
+
+	^ aValue isString
+		  ifTrue: [ aValue ]
+		  ifFalse: aBlock
+]
+
 { #category : 'text' }
 DLTextArithmetic >> textOf: aValue [
 

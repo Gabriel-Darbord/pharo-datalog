@@ -26,6 +26,12 @@ DLVariable >> = anObject [
 	^ self class = anObject class and: [ name = anObject name ]
 ]
 
+{ #category : 'visiting' }
+DLVariable >> accept: aVisitor [
+
+	^ aVisitor visitVariable: self
+]
+
 { #category : 'compiling' }
 DLVariable >> expressionIn: aScope [
 
@@ -60,6 +66,12 @@ DLVariable >> name [
 DLVariable >> name: aString [
 
 	name := aString
+]
+
+{ #category : 'typing' }
+DLVariable >> typeKey [
+
+	^ name
 ]
 
 { #category : 'printing' }

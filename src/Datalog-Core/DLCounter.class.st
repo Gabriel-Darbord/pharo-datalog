@@ -9,6 +9,12 @@ Class {
 	#tag : 'Terms'
 }
 
+{ #category : 'visiting' }
+DLCounter >> accept: aVisitor [
+
+	^ aVisitor visitCounter: self
+]
+
 { #category : 'compiling' }
 DLCounter >> expressionIn: aScope [
 

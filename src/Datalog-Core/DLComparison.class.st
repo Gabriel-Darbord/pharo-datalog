@@ -23,6 +23,12 @@ DLComparison class >> left: aTerm operator: aString right: anotherTerm [
 	^ self new setLeft: aTerm operator: aString right: anotherTerm
 ]
 
+{ #category : 'visiting' }
+DLComparison >> accept: aVisitor [
+
+	^ aVisitor visitComparison: self
+]
+
 { #category : 'accessing' }
 DLComparison >> children [
 

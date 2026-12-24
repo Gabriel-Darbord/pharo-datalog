@@ -22,12 +22,45 @@ Class {
 		'growthLimit',
 		'arithmetics',
 		'counter',
-		'components'
+		'components',
+		'typeDeclarations',
+		'types',
+		'directives',
+		'redeclared',
+		'openNames'
 	],
 	#category : 'Datalog-Core-Rules',
 	#package : 'Datalog-Core',
 	#tag : 'Rules'
 }
+
+{ #category : 'instance creation' }
+DLProgram class >> fromString: aString [
+	"Answer a program from a text in the syntax of Souffle."
+
+	^ self new
+		  addString: aString;
+		  yourself
+]
+
+{ #category : 'declaring' }
+DLProgram >> addDirective: aDirective [
+
+	^ directives add: aDirective
+]
+
+{ #category : 'declaring' }
+DLProgram >> addFact: aRule [
+	"A rule without a body whose arguments are values is a given fact, which can be removed. When something is wrong with it, it stays a rule and the check says what."
+
+	| atom relation |
+	atom := aRule heads first.
+	relation := self relationNamed: atom relationName ifAbsent: [ ^ self addRule: aRule ].
+	(relation arity = atom arity and: [
+		 (1 to: atom arity) allSatisfy: [ :each | self can: (atom arguments at: each) beIn: relation at: each ] ]) ifFalse: [
+		^ self addRule: aRule ].
+	relation add: (atom arguments collect: [ :each | each value ])
+]
 
 { #category : 'declaring' }
 DLProgram >> addRelation: aRelation [
@@ -44,10 +77,37 @@ DLProgram >> addRule: aRule [
 	^ rules add: aRule
 ]
 
+{ #category : 'declaring' }
+DLProgram >> addString: aString [
+	"Add the declarations, the rules and the facts of a text in the syntax of Souffle. An error leaves me as I was."
+
+	(DLParser on: aString) parseInto: self
+]
+
+{ #category : 'declaring' }
+DLProgram >> addTypeDeclaration: aDeclaration [
+
+	types := nil.
+	relations do: [ :each | each forgetKinds ].
+	self forgetAnswers.
+	^ typeDeclarations add: aDeclaration
+]
+
 { #category : 'accessing' }
 DLProgram >> arithmeticFor: aKindOrNil [
 
 	^ arithmetics at: (aKindOrNil ifNil: [ #any ]) ifAbsentPut: [ DLArithmetic for: aKindOrNil wordSize: wordSize ]
+]
+
+{ #category : 'private' }
+DLProgram >> can: aTerm beIn: aRelation at: anIndex [
+	"Is it a constant that needs no other term to be right in this column?"
+
+	| kind |
+	aTerm isConstant ifFalse: [ ^ false ].
+	kind := aRelation kinds at: anIndex.
+	kind ifNil: [ ^ (aRelation columns at: anIndex) hasType not ].
+	^ (aTerm possibleKinds includes: kind) and: [ (self arithmeticFor: kind) holds: aTerm value ]
 ]
 
 { #category : 'evaluation' }
@@ -76,7 +136,8 @@ DLProgram >> components [
 DLProgram >> compute [
 	"Compute every relation now."
 
-	self relations do: [ :each | self computeRelation: each ]
+	self prepare.
+	self relations do: [ :each | (openNames includes: each name) ifFalse: [ self computeRelation: each ] ]
 ]
 
 { #category : 'evaluation' }
@@ -84,6 +145,8 @@ DLProgram >> computeRelation: aRelation [
 	"Compute what the relation needs, or bring it up to date."
 
 	self prepare.
+	(openNames includes: aRelation name) ifTrue: [
+		DLError signal: aRelation name , ' is inline, and its rules give no value to some of their variables: it can only be used in other rules' ].
 	[
 		self update.
 		aRelation component ifNotNil: [ :component | component compute ] ] ifCurtailed: [ self forgetAnswers ]
@@ -91,13 +154,15 @@ DLProgram >> computeRelation: aRelation [
 
 { #category : 'copying' }
 DLProgram >> copyWithoutAnswers [
-	"Answer a program with the same relations, given facts and rules, and nothing computed."
+	"Answer a program with the same types, relations, given facts and rules, and nothing computed."
 
 	| copy |
 	copy := self class new.
 	copy
 		wordSize: wordSize;
 		growthLimit: growthLimit.
+	typeDeclarations do: [ :each | copy addTypeDeclaration: each ].
+	directives do: [ :each | copy addDirective: each ].
 	relations do: [ :each | copy addRelation: (each copyIn: copy) ].
 	rules do: [ :each | copy addRule: each ].
 	^ copy
@@ -107,6 +172,28 @@ DLProgram >> copyWithoutAnswers [
 DLProgram >> counter [
 
 	^ counter
+]
+
+{ #category : 'declaring' }
+DLProgram >> declare: aRelation [
+	"A text can declare a relation twice: this is found with the other problems."
+
+	^ (relations includesKey: aRelation name)
+		  ifTrue: [ redeclared add: aRelation ]
+		  ifFalse: [ self addRelation: aRelation ]
+]
+
+{ #category : 'accessing' }
+DLProgram >> directives [
+	"What the text of the program says about files: `.input`, `.output`, `.printsize`."
+
+	^ directives
+]
+
+{ #category : 'files' }
+DLProgram >> directives: aKind do: aBlock [
+
+	directives do: [ :each | each kind = aKind ifTrue: [ aBlock value: each value: (self relationNamed: each relationName) ] ]
 ]
 
 { #category : 'evaluation' }
@@ -139,6 +226,13 @@ DLProgram >> equivalenceClausesOf: aRelation [
 					    c }) }) } flatCollect: [ :each | each clauses ]
 ]
 
+{ #category : 'declaring' }
+DLProgram >> excludeFromInline: aName [
+	"The relation is computed, even if its declaration says `inline`."
+
+	(self relationNamed: aName ifAbsent: [ ^ self ]) addQualifier: 'no_inline'
+]
+
 { #category : 'evaluation' }
 DLProgram >> forgetAnswers [
 	"The rules are not what they were: the next question computes from nothing."
@@ -168,8 +262,12 @@ DLProgram >> initialize [
 	super initialize.
 	relations := OrderedDictionary new.
 	rules := OrderedCollection new.
+	typeDeclarations := OrderedCollection new.
+	directives := OrderedCollection new.
+	redeclared := OrderedCollection new.
 	arithmetics := Dictionary new.
 	counter := DLCount new.
+	openNames := #(  ).
 	growthLimit := 1000000
 ]
 
@@ -181,17 +279,40 @@ DLProgram >> isPrepared [
 ]
 
 { #category : 'evaluation' }
-DLProgram >> loweredClauses [
-
-	^ self clauses collect: [ :each | DLLowering lower: each in: self ]
-]
-
-{ #category : 'evaluation' }
 DLProgram >> prepare [
 
+	| checker |
 	components ifNotNil: [ ^ self ].
-	self check.
-	components := (DLLayers of: self loweredClauses in: self) components
+	checker := DLChecker on: self.
+	checker check.
+	openNames := checker openNames.
+	self directives: #limitsize do: [ :directive :relation | relation setSizeLimit: (directive parameterAt: 'n' ifAbsent: [ nil ]) ].
+	components := (DLLayers of: (checker typedClauses collect: [ :each | DLLowering lower: each in: self ]) in: self) components
+]
+
+{ #category : 'files' }
+DLProgram >> readFactsFrom: aDirectory [
+	"Read the file of each `.input`: `<relation>.facts`, unless its `filename` says otherwise."
+
+	self directives: #input do: [ :directive :relation | self readFactsOf: relation directive: directive from: aDirectory ]
+]
+
+{ #category : 'files' }
+DLProgram >> readFactsOf: aRelation directive: aDirective from: aDirectory [
+
+	| file |
+	file := aDirectory asFileReference resolve: (aDirective fileNameOr: aRelation name , '.facts').
+	file exists ifFalse: [ (DLFileError relationNamed: aRelation name line: nil) signal: 'There is no file ' , file pathString ].
+	[ file readStreamDo: [ :stream | (DLFactFile for: aRelation directive: aDirective) readFrom: stream ] ]
+		on: ZnCharacterEncodingError
+		do: [ (DLFileError relationNamed: aRelation name line: nil) signal: file pathString , ' is not a text in UTF-8' ]
+]
+
+{ #category : 'accessing' }
+DLProgram >> redeclared [
+	"The relations with the name of another one."
+
+	^ redeclared
 ]
 
 { #category : 'declaring' }
@@ -244,6 +365,31 @@ DLProgram >> rules [
 	^ rules
 ]
 
+{ #category : 'declaring' }
+DLProgram >> type: aString subtypeOf: anotherString [
+	"Declare a type with fewer values than another one: `program type: 'City' subtypeOf: 'symbol'`."
+
+	self addTypeDeclaration: (DLTypeDeclaration name: aString form: #subset names: { anotherString })
+]
+
+{ #category : 'declaring' }
+DLProgram >> type: aString unionOf: someStrings [
+
+	self addTypeDeclaration: (DLTypeDeclaration name: aString form: #union names: someStrings asArray)
+]
+
+{ #category : 'accessing' }
+DLProgram >> typeDeclarations [
+
+	^ typeDeclarations
+]
+
+{ #category : 'accessing' }
+DLProgram >> types [
+
+	^ types ifNil: [ types := DLTypes for: typeDeclarations ]
+]
+
 { #category : 'evaluation' }
 DLProgram >> update [
 	"Some facts were added or removed: compute again what depends on them."
@@ -268,4 +414,32 @@ DLProgram >> wordSize: anIntegerOrNil [
 	wordSize := anIntegerOrNil.
 	arithmetics := Dictionary new.
 	self forgetAnswers
+]
+
+{ #category : 'files' }
+DLProgram >> writeAnswersOn: aStream [
+	"Write what goes to the terminal in Souffle: each `.output` with `IO=stdout`, and the size for each `.printsize`."
+
+	self directives: #output do: [ :directive :relation |
+		directive isForTerminal ifTrue: [ (DLFactFile for: relation directive: directive) writeTitledOn: aStream ] ].
+	self directives: #printsize do: [ :directive :relation |
+			aStream
+				nextPutAll: relation name;
+				tab;
+				print: relation size;
+				lf ]
+]
+
+{ #category : 'files' }
+DLProgram >> writeAnswersTo: aDirectory [
+	"Write the file of each `.output`: `<relation>.csv`, unless its `filename` says otherwise."
+
+	self directives: #output do: [ :directive :relation |
+			directive isForTerminal ifFalse: [
+					| file |
+					file := aDirectory asFileReference resolve: (directive fileNameOr: relation name , '.csv').
+					file parent exists ifFalse: [
+						(DLFileError relationNamed: relation name line: nil) signal: 'There is no directory ' , file parent pathString ].
+					file ensureDelete.
+					file writeStreamDo: [ :stream | (DLFactFile for: relation directive: directive) writeOn: stream ] ] ]
 ]

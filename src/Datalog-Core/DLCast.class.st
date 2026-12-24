@@ -19,6 +19,12 @@ DLCast class >> term: aTerm typeName: aString [
 	^ self new setTerm: aTerm typeName: aString
 ]
 
+{ #category : 'visiting' }
+DLCast >> accept: aVisitor [
+
+	^ aVisitor visitCast: self
+]
+
 { #category : 'accessing' }
 DLCast >> children [
 

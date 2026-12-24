@@ -100,6 +100,13 @@ DLArithmetic >> greatest: someValues [
 				  ifFalse: [ greatest ] ]
 ]
 
+{ #category : 'testing' }
+DLArithmetic >> holds: aValue [
+	"Can I keep the value as it is?"
+
+	^ true
+]
+
 { #category : 'initialization' }
 DLArithmetic >> initialize [
 
@@ -340,6 +347,15 @@ DLArithmetic >> stepsFrom: a to: b by: step [
 					  stream nextPut: value.
 					  value + step = value ifTrue: [ self refuse: 'A range whose step is too small to advance' ].
 					  value := value + step ] ]
+]
+
+{ #category : 'conversions' }
+DLArithmetic >> stored: aValue ifNot: aBlock [
+	"Answer the value as a relation keeps it, for a column of my type. Without a type, any object can be there."
+
+	^ aValue isFloat
+		  ifTrue: [ self settled: aValue ]
+		  ifFalse: [ aValue ]
 ]
 
 { #category : 'arithmetic' }

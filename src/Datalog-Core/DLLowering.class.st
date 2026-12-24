@@ -38,12 +38,31 @@ DLLowering >> flatten: aLiteral into: aCollection [
 	| simple |
 	aLiteral isTruth ifTrue: [ ^ aLiteral value ifFalse: [ aCollection add: ((DLConstant value: 0) is: 1) ] ].
 	aLiteral isEquality ifFalse: [ ^ aCollection add: (self simplify: aLiteral into: aCollection) ].
-	simple := (aLiteral left isComputedAlone and: [ aLiteral right isVariable ])
-		          ifTrue: [ aLiteral right is: aLiteral left ]
-		          ifFalse: [ aLiteral ].
+	simple := aLiteral withChildren: (aLiteral children collect: [ :each |
+				           each isUnnamed
+					           ifTrue: [ self newVariable ]
+					           ifFalse: [ each ] ]).
+	(simple left isComputedAlone and: [ simple right isVariable ]) ifTrue: [ simple := simple right is: simple left ].
 	(simple left isVariable and: [ simple right isComputedAlone ]) ifFalse: [
-		^ aCollection add: (self simplify: aLiteral into: aCollection) ].
+		^ aCollection add: (self simplify: simple into: aCollection) ].
 	aCollection add: (simple left is: (self simplifyChildrenOf: simple right into: aCollection))
+]
+
+{ #category : 'aggregates' }
+DLLowering >> hiddenWitnessesOf: aClause [
+	"A `min` inside another aggregate can have a witness too, which is used outside of both. Answer an equality with each such `min`, for the body of the rule: it gives the witness as one that was there from the start."
+
+	| known used hidden |
+	known := self namesIn: aClause literals known: #(  ) excluded: nil.
+	used := aClause outerVariableNames reject: [ :each | known includes: each ].
+	used ifEmpty: [ ^ #(  ) ].
+	hidden := OrderedCollection new.
+	aClause aggregates do: [ :outer |
+			outer nodesDo: [ :each |
+					(each ~~ outer and: [ each isAggregate and: [ each hasWitnesses ] ]) ifTrue: [
+							((self namesIn: (self flatBodyOf: each) known: known excluded: nil) anySatisfy: [ :name | used includes: name ]) ifTrue: [
+								hidden add: (self newVariable is: each) ] ] ] ].
+	^ hidden
 ]
 
 { #category : 'lowering' }
@@ -67,16 +86,12 @@ DLLowering >> lower: someLiterals known: someNames used: otherNames [
 	^ result
 ]
 
-{ #category : 'lowering' }
+{ #category : 'aggregates' }
 DLLowering >> lowerAggregateOf: anEquality in: someLiterals known: someNames used: otherNames into: result [
 
-	| aggregate outside own locals witnesses body copies names |
+	| aggregate outside own locals settled witnesses body copies names |
 	aggregate := anEquality right.
-	outside := (DLGrounding
-		            in: program
-		            literals: someLiterals
-		            known: someNames
-		            excluded: aggregate) names.
+	outside := self namesIn: someLiterals known: someNames excluded: aggregate.
 	own := aggregate target ifNil: [ #(  ) ] ifNotNil: [ :target | target variableNames ].
 	locals := aggregate variableNames select: [ :each | (own includes: each) or: [ (outside includes: each) not ] ].
 	names := self new: locals.
@@ -84,13 +99,14 @@ DLLowering >> lowerAggregateOf: anEquality in: someLiterals known: someNames use
 				  lowerInside: (self rename: aggregate names: names)
 				  injected: (aggregate variableNames reject: [ :each | locals includes: each ]))).
 	aggregate hasWitnesses ifFalse: [ ^ self ].
-	witnesses := locals select: [ :each | (otherNames includes: each) and: [ (outside includes: each) not ] ].
+	settled := self namesIn: someLiterals known: { anEquality left name } , someNames excluded: aggregate.
+	witnesses := locals select: [ :each | (otherNames includes: each) and: [ (settled includes: each) not ] ].
 	witnesses ifEmpty: [ ^ self ].
 	names := self new: (locals reject: [ :each | witnesses includes: each ]).
 	body := self flatBodyOf: aggregate.
 	copies := (body collect: [ :each | self rename: each names: names ]) asOrderedCollection.
 	copies add: ((self rename: aggregate target names: names) is: anEquality left).
-	result addAll: (self lower: copies known: outside , { anEquality left name } used: otherNames)
+	result addAll: (self lower: copies known: settled used: otherNames)
 ]
 
 { #category : 'lowering' }
@@ -131,6 +147,17 @@ DLLowering >> nameEverythingIn: aLiteral [
 				   each isUnnamed
 					   ifTrue: [ self newVariable ]
 					   ifFalse: [ each ] ])
+]
+
+{ #category : 'private' }
+DLLowering >> namesIn: someLiterals known: someNames excluded: anAggregateOrNil [
+	"The variables that have a value without the aggregate."
+
+	^ (DLGrounding
+		   in: program
+		   literals: someLiterals
+		   known: someNames
+		   excluded: anAggregateOrNil) names asArray
 ]
 
 { #category : 'lowering' }
@@ -174,7 +201,7 @@ DLLowering >> result [
 	^ DLClause
 		  rule: clause rule
 		  head: head
-		  literals: (self lower: plain literals , extra known: #(  ) used: plain outerVariableNames)
+		  literals: (self lower: plain literals , extra , (self hiddenWitnessesOf: plain) known: #(  ) used: plain outerVariableNames)
 ]
 
 { #category : 'initialization' }
@@ -211,18 +238,12 @@ DLLowering >> simplifyChildrenOf: aNode into: aCollection [
 
 { #category : 'lowering' }
 DLLowering >> tellsRowsApart: anAggregate body: someLiterals [
-	"Does a fact that differs only by the value of a `_` count as another solution? Always for `count`. For the others, Souffle does so only when the body is one simple atom, and so do I."
+	"Does a fact that differs only by the value of a `_` count as another solution? Souffle does so only when the body is one simple atom, and so do I."
 
-	| atoms |
-	anAggregate operator = #count ifTrue: [ ^ true ].
+	| atoms names |
 	atoms := someLiterals select: [ :each | each isAtom ].
-	^ atoms size = 1 and: [
-			  (someLiterals noneSatisfy: [ :each |
-					   | found |
-					   found := false.
-					   each nodesDo: [ :node | (node isAggregate or: [ node isGenerator ]) ifTrue: [ found := true ] ].
-					   found ]) and: [
-					  | names |
-					  names := atoms first arguments select: [ :each | each isVariable ].
-					  names asSet size = names size ] ]
+	atoms size = 1 ifFalse: [ ^ false ].
+	someLiterals do: [ :each | each nodesDo: [ :node | (node isAggregate or: [ node isGenerator ]) ifTrue: [ ^ false ] ] ].
+	names := atoms first arguments select: [ :each | each isVariable ].
+	^ names asSet size = names size
 ]

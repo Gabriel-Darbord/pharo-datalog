@@ -45,6 +45,13 @@ DLClause >> literals [
 ]
 
 { #category : 'accessing' }
+DLClause >> parts [
+	"The literals, and the arguments of the head: an aggregate can be in both."
+
+	^ literals asArray , head arguments
+]
+
+{ #category : 'accessing' }
 DLClause >> place [
 
 	^ rule place

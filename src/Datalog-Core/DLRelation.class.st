@@ -29,7 +29,8 @@ Class {
 		'change',
 		'growth',
 		'component',
-		'sizeLimit'
+		'sizeLimit',
+		'kinds'
 	],
 	#category : 'Datalog-Core-Relations',
 	#package : 'Datalog-Core',
@@ -38,8 +39,15 @@ Class {
 
 { #category : 'instance creation' }
 DLRelation class >> named: aString columns: someColumns in: aProgram [
+	"A column is a name, or an association between a name and the name of a type."
 
-	^ self new setProgram: aProgram name: aString asString columns: (someColumns collect: [ :each | DLColumn from: each ] as: Array)
+	^ self named: aString madeOf: (someColumns collect: [ :each | DLColumn from: each ] as: Array) in: aProgram
+]
+
+{ #category : 'instance creation' }
+DLRelation class >> named: aString madeOf: someColumns in: aProgram [
+
+	^ self new setProgram: aProgram name: aString asString columns: someColumns asArray
 ]
 
 { #category : 'rules' }
@@ -66,6 +74,12 @@ DLRelation >> addAll: someFacts [
 
 	someFacts do: [ :each | self add: each ].
 	^ someFacts
+]
+
+{ #category : 'accessing' }
+DLRelation >> addQualifier: aString [
+
+	qualifiers := qualifiers copyWith: aString
 ]
 
 { #category : 'accessing' }
@@ -179,6 +193,12 @@ DLRelation >> forgetAnswers [
 	self setTable: given
 ]
 
+{ #category : 'accessing' }
+DLRelation >> forgetKinds [
+
+	kinds := nil
+]
+
 { #category : 'evaluation' }
 DLRelation >> given [
 
@@ -231,11 +251,25 @@ DLRelation >> isEquivalence [
 	^ qualifiers includes: 'eqrel'
 ]
 
+{ #category : 'testing' }
+DLRelation >> isInline [
+	"Can my rules take the place of my name?"
+
+	^ (qualifiers includes: 'inline') and: [ (qualifiers includes: 'no_inline') not ]
+]
+
 { #category : 'planning' }
 DLRelation >> isReadyWith: someColumns [
 	"Can I be read when only these columns are known? Always: I have my facts."
 
 	^ true
+]
+
+{ #category : 'accessing' }
+DLRelation >> kinds [
+	"For each column #number, #unsigned, #float, #symbol, or nil when it takes any object."
+
+	^ kinds ifNil: [ kinds := columns collect: [ :each | program types kindOf: each typeName ] ]
 ]
 
 { #category : 'planning' }
@@ -295,6 +329,18 @@ DLRelation >> qualifiers: someStrings [
 ]
 
 { #category : 'facts' }
+DLRelation >> refuse: aFact because: aString [
+
+	DLError signal: (String streamContents: [ :stream |
+				 stream
+					 print: aFact;
+					 nextPutAll: ' is not a fact of ';
+					 print: self;
+					 nextPutAll: ': ';
+					 nextPutAll: aString ])
+]
+
+{ #category : 'facts' }
 DLRelation >> remove: aFact [
 	"Take a given fact back. When a rule gives the fact too, it stays. It is no error when the fact was not given."
 
@@ -319,10 +365,17 @@ DLRelation >> setProgram: aProgram name: aString columns: someColumns [
 	program := aProgram.
 	name := aString.
 	columns := someColumns.
+	kinds := nil.
 	qualifiers := #(  ).
 	pending := Dictionary new.
 	given := DLTable arity: columns size.
 	self forgetAnswers
+]
+
+{ #category : 'initialization' }
+DLRelation >> setSizeLimit: anInteger [
+
+	sizeLimit := anInteger
 ]
 
 { #category : 'evaluation' }
@@ -352,7 +405,7 @@ DLRelation >> sizeLimit [
 DLRelation >> sizeLimit: anInteger [
 	"The rounds stop when I have so many facts. The answer is then a part of the whole one."
 
-	sizeLimit := anInteger.
+	self setSizeLimit: anInteger.
 	program forgetAnswers
 ]
 
@@ -424,16 +477,11 @@ DLRelation >> tupleFrom: aFact [
 
 	| tuple |
 	(aFact isCollection and: [ aFact isString not and: [ aFact size = self arity ] ]) ifFalse: [
-			DLError signal: (String streamContents: [ :stream |
-						 stream
-							 print: aFact;
-							 nextPutAll: ' is not a fact of ';
-							 print: self;
-							 nextPutAll: ': it needs a collection of ';
-							 print: self arity;
-							 nextPutAll: ' values' ]) ].
+		self refuse: aFact because: 'it needs a collection of ' , self arity printString , ' values' ].
 	tuple := Array withAll: aFact.
 	1 to: tuple size do: [ :each |
-	(tuple at: each) isFloat ifTrue: [ (tuple at: each) isNaN ifTrue: [ tuple at: each put: Float nan ] ] ].
+			tuple at: each put: ((program arithmeticFor: (self kinds at: each))
+					 stored: (tuple at: each)
+					 ifNot: [ self refuse: aFact because: (tuple at: each) printString , ' is no value for ' , (columns at: each) printString ]) ].
 	^ tuple
 ]

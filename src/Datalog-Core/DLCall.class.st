@@ -22,6 +22,12 @@ DLCall class >> functor: aFunctor arguments: someTerms [
 	^ self new setFunctor: aFunctor arguments: someTerms
 ]
 
+{ #category : 'visiting' }
+DLCall >> accept: aVisitor [
+
+	^ aVisitor visitCall: self
+]
+
 { #category : 'accessing' }
 DLCall >> arguments [
 
@@ -64,6 +70,12 @@ DLCall >> isInfixCall [
 	^ functor isInfix and: [ arguments size = 2 ]
 ]
 
+{ #category : 'testing' }
+DLCall >> isOperator [
+
+	^ functor isOperatorFor: arguments size
+]
+
 { #category : 'accessing' }
 DLCall >> kind [
 
@@ -81,6 +93,13 @@ DLCall >> setFunctor: aFunctor arguments: someTerms [
 
 	functor := aFunctor.
 	arguments := someTerms asArray
+]
+
+{ #category : 'typing' }
+DLCall >> typedAs: aSignature [
+	"All my arguments have one type when my arithmetic depends on it."
+
+	kind := aSignature argumentAt: 1
 ]
 
 { #category : 'copying' }

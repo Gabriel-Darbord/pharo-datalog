@@ -6,7 +6,8 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'name',
-		'typeName'
+		'typeName',
+		'place'
 	],
 	#category : 'Datalog-Core-Rules',
 	#package : 'Datalog-Core',
@@ -28,10 +29,28 @@ DLColumn class >> name: aString typeName: anotherString [
 	^ self new setName: aString asString typeName: anotherString asString
 ]
 
+{ #category : 'testing' }
+DLColumn >> hasType [
+
+	^ typeName ~= 'any'
+]
+
 { #category : 'accessing' }
 DLColumn >> name [
 
 	^ name
+]
+
+{ #category : 'accessing' }
+DLColumn >> place [
+
+	^ place
+]
+
+{ #category : 'accessing' }
+DLColumn >> place: aPlace [
+
+	place := aPlace
 ]
 
 { #category : 'printing' }

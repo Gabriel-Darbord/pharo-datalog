@@ -125,3 +125,10 @@ DLSignature >> setSelector: aSymbol arguments: someKinds result: aKind kind: ano
 	kind := anotherKind.
 	variadic := aBoolean
 ]
+
+{ #category : 'testing' }
+DLSignature >> takesAnything [
+	"True for `ord`: any value has a number."
+
+	^ kind = #any
+]

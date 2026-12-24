@@ -21,6 +21,12 @@ DLAtom class >> relation: aString arguments: someObjects [
 	^ self new setRelationName: aString arguments: (someObjects collect: [ :each | DLTerm from: each ])
 ]
 
+{ #category : 'visiting' }
+DLAtom >> accept: aVisitor [
+
+	^ aVisitor visitAtom: self
+]
+
 { #category : 'accessing' }
 DLAtom >> arguments [
 

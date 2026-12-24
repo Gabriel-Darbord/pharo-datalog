@@ -25,7 +25,7 @@ Class {
 
 { #category : 'instance creation' }
 DLAggregate class >> count: someLiterals [
-	"How many ways there are to satisfy the literals, `_` included: each fact that `_` can stand for is one more."
+	"How many ways there are to satisfy the literals. When they are one simple atom, each fact that a `_` can stand for is one more. In a longer body `_` only asks that there is a fact."
 
 	^ self operator: #count target: nil body: someLiterals
 ]
@@ -58,6 +58,12 @@ DLAggregate class >> operator: aSymbol target: aTermOrNil body: someLiterals [
 DLAggregate class >> sum: aTerm over: someLiterals [
 
 	^ self operator: #sum target: aTerm body: someLiterals
+]
+
+{ #category : 'visiting' }
+DLAggregate >> accept: aVisitor [
+
+	^ aVisitor visitAggregate: self
 ]
 
 { #category : 'enumerating' }
@@ -155,6 +161,14 @@ DLAggregate >> outerNodesDo: aBlock [
 	aBlock value: self
 ]
 
+{ #category : 'typing' }
+DLAggregate >> resultKind [
+	"The type of my value, or nil when it is the one of my target."
+
+	operator = #count ifTrue: [ ^ #number ].
+	^ operator = #mean ifTrue: [ #float ]
+]
+
 { #category : 'initialization' }
 DLAggregate >> setOperator: aSymbol target: aTermOrNil body: someLiterals [
 
@@ -167,6 +181,12 @@ DLAggregate >> setOperator: aSymbol target: aTermOrNil body: someLiterals [
 DLAggregate >> target [
 
 	^ target
+]
+
+{ #category : 'typing' }
+DLAggregate >> typedAs: aKind [
+
+	kind := aKind
 ]
 
 { #category : 'copying' }

@@ -18,6 +18,12 @@ DLNegation class >> atom: anAtom [
 	^ self new setAtom: anAtom
 ]
 
+{ #category : 'visiting' }
+DLNegation >> accept: aVisitor [
+
+	^ aVisitor visitNegation: self
+]
+
 { #category : 'accessing' }
 DLNegation >> atom [
 

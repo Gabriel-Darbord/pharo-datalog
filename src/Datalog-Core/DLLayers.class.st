@@ -25,6 +25,12 @@ DLLayers class >> of: someClauses in: aProgram [
 ]
 
 { #category : 'accessing' }
+DLLayers >> clauses [
+
+	^ clauses
+]
+
+{ #category : 'accessing' }
 DLLayers >> components [
 
 	^ groups collect: [ :group |
@@ -34,11 +40,27 @@ DLLayers >> components [
 				  in: program ]
 ]
 
+{ #category : 'private' }
+DLLayers >> groupOf: aClause [
+
+	^ groups detect: [ :each | each includes: aClause head relationName ]
+]
+
 { #category : 'accessing' }
 DLLayers >> groups [
 	"Collections of names of relations. Each comes after those it uses."
 
 	^ groups
+]
+
+{ #category : 'testing' }
+DLLayers >> isRecursive: aClause [
+	"Does the body need what the head gives, near or far?"
+
+	| group |
+	group := self groupOf: aClause.
+	aClause parts do: [ :part | part nodesDo: [ :each | (each isAtom and: [ group includes: each relationName ]) ifTrue: [ ^ true ] ] ].
+	^ false
 ]
 
 { #category : 'computing' }
@@ -54,10 +76,19 @@ DLLayers >> namesUsedBy: aName [
 	| names |
 	names := OrderedCollection new.
 	(clausesOf at: aName) do: [ :clause |
-			clause literals do: [ :literal |
+			clause parts do: [ :literal |
 					literal nodesDo: [ :each |
 						(each isAtom and: [ clausesOf includesKey: each relationName ]) ifTrue: [ names addIfNotPresent: each relationName ] ] ] ].
 	^ names
+]
+
+{ #category : 'testing' }
+DLLayers >> recursiveAtomsOf: aClause [
+	"Those of the body whose relation needs what the head gives."
+
+	| group |
+	group := self groupOf: aClause.
+	^ aClause literals select: [ :each | each isAtom and: [ group includes: each relationName ] ]
 ]
 
 { #category : 'initialization' }
@@ -81,7 +112,7 @@ DLLayers >> violationsDo: aBlock [
 	groups do: [ :group |
 			group do: [ :name |
 					(clausesOf at: name) do: [ :clause |
-							clause literals do: [ :literal |
+							clause parts do: [ :literal |
 									literal nodesDo: [ :node |
 											(node isNegation or: [ node isAggregate ]) ifTrue: [
 												node nodesDo: [ :each |

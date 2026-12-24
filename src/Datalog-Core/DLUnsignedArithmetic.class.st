@@ -17,6 +17,20 @@ DLUnsignedArithmetic >> convert: aValue [
 	^ self keep: (self integerFrom: aValue)
 ]
 
+{ #category : 'testing' }
+DLUnsignedArithmetic >> holds: aValue [
+
+	^ aValue >= 0 and: [ wordSize isNil or: [ (self wrap: aValue) = aValue ] ]
+]
+
+{ #category : 'conversions' }
+DLUnsignedArithmetic >> stored: aValue ifNot: aBlock [
+
+	^ (aValue isInteger and: [ self holds: aValue ])
+		  ifTrue: [ aValue ]
+		  ifFalse: [ aBlock value ]
+]
+
 { #category : 'private' }
 DLUnsignedArithmetic >> wrap: anInteger [
 

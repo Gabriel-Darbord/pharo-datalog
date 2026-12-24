@@ -32,6 +32,12 @@ DLConstant class >> value: anObject kind: aSymbolOrNil [
 		  yourself
 ]
 
+{ #category : 'visiting' }
+DLConstant >> accept: aVisitor [
+
+	^ aVisitor visitConstant: self
+]
+
 { #category : 'compiling' }
 DLConstant >> expressionIn: aScope [
 
@@ -62,6 +68,25 @@ DLConstant >> kind [
 DLConstant >> kind: aSymbolOrNil [
 
 	kind := aSymbolOrNil
+]
+
+{ #category : 'typing' }
+DLConstant >> possibleKinds [
+	"What my value can be in the text of a rule. A whole number can be a number of any type until its place says more."
+
+	kind ifNotNil: [ ^ { kind } ].
+	value isString ifTrue: [ ^ #( symbol ) ].
+	value isFloat ifTrue: [ ^ #( float ) ].
+	^ value isInteger
+		  ifTrue: [ DLFunctor numericKinds ]
+		  ifFalse: [ #(  ) ]
+]
+
+{ #category : 'typing' }
+DLConstant >> typedAs: aKind [
+
+	kind := aKind.
+	kind = #float ifTrue: [ value := value asFloat ]
 ]
 
 { #category : 'accessing' }
