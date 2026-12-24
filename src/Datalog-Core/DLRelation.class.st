@@ -32,7 +32,9 @@ Class {
 		'sizeLimit',
 		'kinds',
 		'neededColumns',
-		'missing'
+		'missing',
+		'choices',
+		'subsumption'
 	],
 	#category : 'Datalog-Core-Relations',
 	#package : 'Datalog-Core',
@@ -74,6 +76,12 @@ DLRelation >> addAll: someFacts [
 	^ someFacts
 ]
 
+{ #category : 'choice' }
+DLRelation >> addChoice: someStrings [
+
+	choices := choices copyWith: someStrings asArray
+]
+
 { #category : 'accessing' }
 DLRelation >> addQualifier: aString [
 
@@ -109,7 +117,8 @@ DLRelation >> beginAgain [
 
 	table reset.
 	given do: [ :each | table add: each ].
-	growth beginAfter: 0
+	growth beginAfter: 0.
+	subsumption ifNotNil: [ subsumption beginAgain ]
 ]
 
 { #category : 'answers' }
@@ -129,6 +138,19 @@ DLRelation >> cardinality [
 DLRelation >> change [
 
 	^ change
+]
+
+{ #category : 'choice' }
+DLRelation >> choices [
+	"The names of the columns of each key."
+
+	^ choices
+]
+
+{ #category : 'choice' }
+DLRelation >> choices: someArrays [
+
+	choices := someArrays
 ]
 
 { #category : 'answers' }
@@ -164,7 +186,7 @@ DLRelation >> component: aComponent [
 	"Rules give me facts: keep them apart from the given ones."
 
 	component := aComponent.
-	self setTable: (DLTable arity: self arity)
+	self setTable: self newTable
 ]
 
 { #category : 'copying' }
@@ -174,7 +196,9 @@ DLRelation >> copyIn: aProgram [
 	| copy |
 	copy := self copy.
 	copy setProgram: aProgram name: name columns: columns.
-	copy qualifiers: qualifiers.
+	copy
+		qualifiers: qualifiers;
+		choices: choices.
 	self givenDo: [ :each | copy given add: each ].
 	^ copy
 ]
@@ -194,6 +218,13 @@ DLRelation >> expectedSize [
 	^ 100000
 ]
 
+{ #category : 'testing' }
+DLRelation >> fixedStorage [
+	"The word after my columns that keeps a rule with `<=` from taking facts away, or nil."
+
+	^ qualifiers detect: [ :each | #( 'eqrel' 'brie' 'btree' ) includes: each ] ifNone: [ nil ]
+]
+
 { #category : 'evaluation' }
 DLRelation >> forgetAnswers [
 	"Keep only the given facts."
@@ -204,6 +235,7 @@ DLRelation >> forgetAnswers [
 				ifFalse: [ given remove: tuple ] ].
 	pending removeAll.
 	component := nil.
+	subsumption := nil.
 	self setTable: given
 ]
 
@@ -243,10 +275,24 @@ DLRelation >> growth [
 	^ growth
 ]
 
+{ #category : 'choice' }
+DLRelation >> hasChoice [
+	"Do I keep only one fact for each value of some columns?"
+
+	^ choices isNotEmpty
+]
+
 { #category : 'evaluation' }
 DLRelation >> hasPending [
 
 	^ pending isNotEmpty
+]
+
+{ #category : 'evaluation' }
+DLRelation >> history [
+	"The table with every fact that a rule could read during the evaluation, with those that a better one replaced."
+
+	^ subsumption ifNil: [ table ] ifNotNil: [ subsumption history ]
 ]
 
 { #category : 'answers' }
@@ -258,6 +304,13 @@ DLRelation >> includes: aFact [
 
 { #category : 'testing' }
 DLRelation >> isAskedValues [
+
+	^ false
+]
+
+{ #category : 'testing' }
+DLRelation >> isDelta [
+	"Do I tell the rounds of another relation?"
 
 	^ false
 ]
@@ -373,6 +426,36 @@ DLRelation >> needsTypes [
 	^ true
 ]
 
+{ #category : 'evaluation' }
+DLRelation >> newTable [
+
+	^ self hasChoice
+		  ifFalse: [ DLTable arity: self arity ]
+		  ifTrue: [
+				  DLChoiceTable
+					  arity: self arity
+					  keys: (choices collect: [ :names | (1 to: self arity) select: [ :each | names includes: (columns at: each) name ] ]) ]
+]
+
+{ #category : 'evaluation' }
+DLRelation >> noteRound: anInteger [
+	"The round is over."
+
+	
+]
+
+{ #category : 'choice' }
+DLRelation >> oneFactFor: someNames [
+	"Keep only one fact for each value of these columns, the first that comes. After `advisor oneFactFor: #( student )`, a student has one advisor, and you cannot rely on which one. With several keys, a fact needs a new value for each.
+
+	This holds for the given facts too."
+
+	self isFixed ifTrue: [
+		DLError signal: 'The facts of ' , name , ' come from somewhere else: a rule can choose among them for another relation' ].
+	program forgetAnswers.
+	self addChoice: (someNames collect: [ :each | each asString ])
+]
+
 { #category : 'explaining' }
 DLRelation >> originOfFacts [
 
@@ -464,6 +547,7 @@ DLRelation >> setProgram: aProgram name: aString columns: someColumns [
 	columns := someColumns.
 	kinds := nil.
 	qualifiers := #(  ).
+	choices := #(  ).
 	pending := Dictionary new.
 	given := DLTable arity: columns size.
 	self forgetAnswers
@@ -553,6 +637,19 @@ DLRelation >> stepsOn: aViewOrNil known: someColumns keys: someExpressions once:
 DLRelation >> stopWhenWaiting [
 
 	missing ifNotNil: [ DLProgramError signalProblems: missing ]
+]
+
+{ #category : 'evaluation' }
+DLRelation >> subsumption [
+	"What keeps only my best facts, or nil."
+
+	^ subsumption
+]
+
+{ #category : 'evaluation' }
+DLRelation >> subsumption: aSubsumption [
+
+	subsumption := aSubsumption
 ]
 
 { #category : 'evaluation' }

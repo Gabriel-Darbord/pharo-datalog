@@ -11,7 +11,8 @@ Class {
 		'groups',
 		'numbers',
 		'lowest',
-		'stack'
+		'stack',
+		'deltas'
 	],
 	#category : 'Datalog-Core-Analysis',
 	#package : 'Datalog-Core',
@@ -28,6 +29,12 @@ DLLayers class >> of: someClauses in: aProgram [
 DLLayers >> clauses [
 
 	^ clauses
+]
+
+{ #category : 'private' }
+DLLayers >> clausesOf: aName add: someClauses [
+
+	(clausesOf at: aName ifAbsentPut: [ OrderedCollection new ]) addAll: someClauses
 ]
 
 { #category : 'accessing' }
@@ -72,10 +79,10 @@ DLLayers >> lower: aName to: aNumber [
 
 { #category : 'accessing' }
 DLLayers >> namesUsedBy: aName [
-	"The derived relations that the clauses of the name read."
+	"The derived relations that the clauses of the name read. A relation and the one that tells its rounds are computed together."
 
 	| names |
-	names := OrderedCollection new.
+	names := OrderedCollection withAll: (deltas at: aName ifAbsent: [ #(  ) ]).
 	(clausesOf at: aName) do: [ :clause |
 			clause parts do: [ :literal |
 					literal nodesDo: [ :each |
@@ -89,7 +96,7 @@ DLLayers >> recursiveAtomsOf: aClause [
 
 	| group |
 	group := self groupOf: aClause.
-	^ aClause literals select: [ :each | each isAtom and: [ group includes: each relationName ] ]
+	^ aClause conditions select: [ :each | each isAtom and: [ group includes: each relationName ] ]
 ]
 
 { #category : 'initialization' }
@@ -98,12 +105,27 @@ DLLayers >> setProgram: aProgram clauses: someClauses [
 	program := aProgram.
 	clauses := someClauses.
 	clausesOf := OrderedDictionary new.
-	clauses do: [ :each | (clausesOf at: each head relationName ifAbsentPut: [ OrderedCollection new ]) add: each ].
+	deltas := Dictionary new.
+	clauses do: [ :each | self clausesOf: each head relationName add: { each } ].
+	program relations do: [ :each | self takeRelation: each ].
 	groups := OrderedCollection new.
 	numbers := Dictionary new.
 	lowest := Dictionary new.
 	stack := OrderedCollection new.
 	clausesOf keysDo: [ :each | numbers at: each ifAbsent: [ self visit: each ] ]
+]
+
+{ #category : 'private' }
+DLLayers >> takeRelation: aRelation [
+	"Some relations are computed even when no rule gives them facts."
+
+	aRelation hasChoice ifTrue: [ self clausesOf: aRelation name add: #(  ) ].
+	aRelation isDelta ifFalse: [ ^ self ].
+	{
+		aRelation name.
+		aRelation sourceName } do: [ :each | self clausesOf: each add: #(  ) ].
+	(deltas at: aRelation name ifAbsentPut: [ OrderedCollection new ]) add: aRelation sourceName.
+	(deltas at: aRelation sourceName ifAbsentPut: [ OrderedCollection new ]) add: aRelation name
 ]
 
 { #category : 'accessing' }

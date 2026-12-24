@@ -51,6 +51,12 @@ DLScope >> registerOf: aName [
 	^ registers at: aName ifAbsentPut: [ registers size + 1 ]
 ]
 
+{ #category : 'accessing' }
+DLScope >> round [
+
+	^ program round
+]
+
 { #category : 'initialization' }
 DLScope >> setProgram: aProgram [
 

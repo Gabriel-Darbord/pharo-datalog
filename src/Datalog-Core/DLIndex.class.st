@@ -157,6 +157,22 @@ DLIndex >> nexts [
 	^ nexts
 ]
 
+{ #category : 'reading' }
+DLIndex >> positionLike: aTuple [
+	"Answer the position of a tuple of my table with the same values as this one in my columns, or 0."
+
+	| hash position tuples |
+	hash := self hashOfTuple: aTuple.
+	position := heads at: (hash bitAnd: mask) + 1.
+	tuples := table tuples.
+	[ position = 0 ] whileFalse: [
+			(hashes at: position) = hash ifTrue: [
+					(tuples at: position) ifNotNil: [ :tuple |
+						(columns allSatisfy: [ :each | (tuple at: each) = (aTuple at: each) ]) ifTrue: [ ^ position ] ] ].
+			position := nexts at: position ].
+	^ 0
+]
+
 { #category : 'accessing' }
 DLIndex >> positionOf: aTuple hash: aHash [
 	"Answer the position of the tuple of my table with the same values in every column, or 0. I must be the index over all the columns."

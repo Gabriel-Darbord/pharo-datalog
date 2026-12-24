@@ -38,6 +38,7 @@ DLChecker >> check [
 	self checkRelations.
 	self checkFiles.
 	self checkAtoms.
+	self checkSubsumptions.
 	self checkUnnamed.
 	self checkHeadsOfFixed.
 	self checkCounters.
@@ -93,6 +94,15 @@ DLChecker >> checkAtoms [
 	self program rules do: [ :rule | rule nodesDo: [ :each | each isAtom ifTrue: [ self checkAtom: each ] ] ]
 ]
 
+{ #category : 'checking relations' }
+DLChecker >> checkChoicesOf: aRelation [
+
+	aRelation choices do: [ :names |
+			names asSet do: [ :name |
+					(aRelation columns anySatisfy: [ :each | each name = name ]) ifFalse: [
+						self report: #undefinedColumn text: aRelation name , ' has no column ' , name , ' for its choice-domain' at: aRelation ] ] ]
+]
+
 { #category : 'checking' }
 DLChecker >> checkColumnsOf: aRelation [
 
@@ -118,6 +128,22 @@ DLChecker >> checkCounters [
 										report: #counter
 										text: 'autoinc() cannot be in a rule that depends on itself: it would never end'
 										at: (self placed: each or: clause) ] ] ] ]
+]
+
+{ #category : 'checking relations' }
+DLChecker >> checkDelta: aRelation [
+	"It has only the facts of its source."
+
+	program
+		relationNamed: aRelation sourceName
+		ifAbsent: [ self report: #undefinedRelation text: 'There is no relation ' , aRelation sourceName at: aRelation ].
+	program rules do: [ :rule |
+			rule heads do: [ :head |
+					head relationName = aRelation name ifTrue: [
+							self
+								report: #delta
+								text: aRelation name , ' tells the rounds of ' , aRelation sourceName , ', and has no rules or facts of its own'
+								at: (self placed: head or: rule) ] ] ]
 ]
 
 { #category : 'checking relations' }
@@ -160,7 +186,7 @@ DLChecker >> checkGrounding [
 DLChecker >> checkHead: anAtom of: aRule [
 
 	anAtom outerNodesDo: [ :each |
-			(aRule isFact and: [ each isVariable or: [ each isUnnamed or: [ each isCounter ] ] ]) ifTrue: [
+			(aRule isFact and: [ each isVariable or: [ each isUnnamed or: [ each isCounter or: [ each isIteration ] ] ] ]) ifTrue: [
 				self report: #notConstant text: 'A fact has only values, not ' , each printString at: (self placed: each or: anAtom) ].
 			each isUnnamed ifTrue: [
 				self report: #unnamedInHead text: 'The head of a rule cannot have _' at: (self placed: each or: anAtom) ] ]
@@ -235,25 +261,31 @@ DLChecker >> checkNamesOf: aClause known: someNames [
 ]
 
 { #category : 'checking' }
-DLChecker >> checkOrders: aPlan of: aClause [
+DLChecker >> checkOrders: aPlanLine of: aClause [
 
 	| size |
 	size := aClause literals count: [ :each | each isAtom ].
-	aPlan do: [ :order |
+	aPlanLine orders do: [ :order |
 			order sorted asArray = (1 to: size) asArray ifFalse: [
-				self report: #plan text: 'The plan must have each number from 1 to ' , size printString , ' once' at: aClause rule ] ]
+				self report: #plan text: 'The plan must have each number from 1 to ' , size printString , ' once' at: aPlanLine ] ]
 ]
 
 { #category : 'checking' }
 DLChecker >> checkPlans [
-	"An order names each atom of the body once, by its number. There is a version for each atom that depends on the rule itself."
+	"An order names each atom of the body once, by its number. There is a version for each atom that depends on the rule itself, with the two facts that a rule with `<=` compares. A rule that does not depend on itself has only one way to begin, and Souffle takes no plan for it."
 
 	| layers |
 	layers := DLLayers of: self inliner clauses in: program.
 	layers clauses do: [ :clause |
 			clause rule plan ifNotNil: [ :plan |
-					self checkOrders: plan of: clause.
-					self checkVersions: plan of: clause with: (layers recursiveAtomsOf: clause) size ] ]
+					| count |
+					count := (layers recursiveAtomsOf: clause) size.
+					clause isSubsumption ifTrue: [ count := count + 2 ].
+					count = 0
+						ifTrue: [ self report: #plan text: 'Only a rule that depends on itself can have a plan' at: plan ]
+						ifFalse: [
+								self checkOrders: plan of: clause.
+								self checkVersions: plan with: count ] ] ]
 ]
 
 { #category : 'checking' }
@@ -300,7 +332,32 @@ DLChecker >> checkRelations [
 			(program typeDeclarations anySatisfy: [ :declaration | declaration name = each name ]) ifTrue: [
 				self report: #redefinition text: 'There is already a type ' , each name at: each ].
 			self checkColumnsOf: each.
-			each isEquivalence ifTrue: [ self checkEquivalence: each ] ]
+			self checkChoicesOf: each.
+			each isEquivalence ifTrue: [ self checkEquivalence: each ].
+			each isDelta ifTrue: [ self checkDelta: each ] ]
+]
+
+{ #category : 'checking relations' }
+DLChecker >> checkSubsumption: aRule [
+
+	| relation place |
+	place := self placed: aRule lesser or: aRule.
+	aRule lesser relationName = aRule greater relationName ifFalse: [
+		^ self report: #subsumption text: 'A rule with <= compares two facts of the same relation' at: place ].
+	relation := program relationNamed: aRule lesser relationName ifAbsent: [ ^ self ].
+	relation arity = 0 ifTrue: [
+		self report: #subsumption text: relation name , ' has no columns: there is nothing to compare with <=' at: relation ].
+	relation fixedStorage ifNotNil: [ :word |
+			self
+				report: #subsumption
+				text: 'A rule with <= takes facts away, which a relation with the word ' , word , ' does not allow'
+				at: relation ]
+]
+
+{ #category : 'checking relations' }
+DLChecker >> checkSubsumptions [
+
+	program rules do: [ :each | each isSubsumption ifTrue: [ self checkSubsumption: each ] ]
 ]
 
 { #category : 'checking' }
@@ -332,14 +389,11 @@ DLChecker >> checkUnnamed [
 ]
 
 { #category : 'checking' }
-DLChecker >> checkVersions: aPlan of: aClause with: anInteger [
+DLChecker >> checkVersions: aPlanLine with: anInteger [
 
-	aPlan keysDo: [ :each |
-			each >= (anInteger max: 1) ifTrue: [
-				self
-					report: #plan
-					text: 'The rule has no version ' , each printString , ', but only ' , anInteger printString
-					at: aClause rule ] ]
+	aPlanLine orders keysDo: [ :each |
+			each >= anInteger ifTrue: [
+				self report: #plan text: 'The rule has no version ' , each printString , ', but only ' , anInteger printString at: aPlanLine ] ]
 ]
 
 { #category : 'checking' }

@@ -4,8 +4,9 @@ I test the types with several branches: how a rule makes a value and takes it ap
 Class {
 	#name : 'DLSumTypeTest',
 	#superclass : 'DLTestCase',
-	#category : 'Datalog-Tests',
-	#package : 'Datalog-Tests'
+	#category : 'Datalog-Tests-Rules',
+	#package : 'Datalog-Tests',
+	#tag : 'Rules'
 }
 
 { #category : 'running' }

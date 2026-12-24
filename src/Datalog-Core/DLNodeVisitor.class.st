@@ -58,6 +58,12 @@ DLNodeVisitor >> visitCounter: aCounter [
 ]
 
 { #category : 'visiting' }
+DLNodeVisitor >> visitIteration: anIteration [
+
+	
+]
+
+{ #category : 'visiting' }
 DLNodeVisitor >> visitNegation: aNegation [
 
 	

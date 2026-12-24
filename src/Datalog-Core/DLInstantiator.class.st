@@ -93,9 +93,13 @@ DLInstantiator >> countOneFor: aReference in: anInstance [
 
 { #category : 'private' }
 DLInstantiator >> fillProgram [
+	"A relation that tells the rounds of another one has its columns: it is made after the others."
 
+	| declarations |
 	unit types , (self renamed: types) do: [ :each | program addTypeDeclaration: each ].
-	unit relations , (self renamed: relations) do: [ :each | program declare: (each relationIn: program) ].
+	declarations := unit relations , (self renamed: relations).
+	(declarations reject: [ :each | each isDelta ]) , (declarations select: [ :each | each isDelta ]) do: [ :each |
+		program declare: (each relationIn: program) ].
 	unit directives , (self renamed: directives) do: [ :each | program addDirective: each ].
 	unit components do: [ :each | program addComponentDeclaration: each ].
 	unit rules , (self renamed: rules) do: [ :each |

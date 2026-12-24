@@ -18,7 +18,7 @@ DLMakeBranch >> setTag: aString [
 	tag := aString
 ]
 
-{ #category : 'evaluation' }
+{ #category : 'evaluating' }
 DLMakeBranch >> valueIn: aFrame [
 
 	^ records tag: tag withAll: (arguments collect: [ :each | each valueIn: aFrame ])

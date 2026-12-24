@@ -60,17 +60,24 @@ DLRule >> isFact [
 	^ body children isEmpty and: [ body needsParentheses ]
 ]
 
+{ #category : 'testing' }
+DLRule >> isSubsumption [
+	"Do I say which facts go, and not which facts follow?"
+
+	^ false
+]
+
 { #category : 'accessing' }
 DLRule >> plan [
-	"The orders asked for with `.plan`, by number of version, or nil."
+	"The orders asked for with `.plan`, or nil."
 
 	^ plan
 ]
 
 { #category : 'accessing' }
-DLRule >> plan: aDictionary [
+DLRule >> plan: aPlanLineOrNil [
 
-	plan := aDictionary
+	plan := aPlanLineOrNil
 ]
 
 { #category : 'initialization' }

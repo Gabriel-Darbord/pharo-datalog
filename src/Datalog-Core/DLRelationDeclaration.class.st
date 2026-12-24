@@ -7,7 +7,8 @@ Class {
 	#instVars : [
 		'name',
 		'columns',
-		'qualifiers'
+		'qualifiers',
+		'choices'
 	],
 	#category : 'Datalog-Core-Text',
 	#package : 'Datalog-Core',
@@ -21,9 +22,22 @@ DLRelationDeclaration class >> name: aString columns: someColumns qualifiers: so
 ]
 
 { #category : 'accessing' }
+DLRelationDeclaration >> choices: someArrays [
+	"The names of the columns of each key after `choice-domain`."
+
+	choices := someArrays
+]
+
+{ #category : 'accessing' }
 DLRelationDeclaration >> columns [
 
 	^ columns
+]
+
+{ #category : 'testing' }
+DLRelationDeclaration >> isDelta [
+
+	^ false
 ]
 
 { #category : 'testing' }
@@ -49,10 +63,13 @@ DLRelationDeclaration >> qualifiers [
 { #category : 'converting' }
 DLRelationDeclaration >> relationIn: aProgram [
 
-	^ (DLRelation named: name madeOf: columns in: aProgram)
-		  qualifiers: qualifiers;
-		  place: place;
-		  yourself
+	| relation |
+	relation := DLRelation named: name madeOf: columns in: aProgram.
+	relation
+		qualifiers: qualifiers;
+		place: place;
+		choices: choices.
+	^ relation
 ]
 
 { #category : 'initialization' }
@@ -60,7 +77,8 @@ DLRelationDeclaration >> setName: aString columns: someColumns qualifiers: someS
 
 	name := aString.
 	columns := someColumns.
-	qualifiers := someStrings
+	qualifiers := someStrings.
+	choices := #(  )
 ]
 
 { #category : 'copying' }
@@ -68,6 +86,19 @@ DLRelationDeclaration >> takeNamesFrom: aRenaming [
 
 	name := aRenaming declared: name.
 	columns := columns collect: [ :each | each renamedBy: aRenaming ]
+]
+
+{ #category : 'printing' }
+DLRelationDeclaration >> writeChoicesOn: aStream [
+
+	choices ifEmpty: [ ^ self ].
+	aStream nextPutAll: ' choice-domain '.
+	choices
+		do: [ :names |
+				aStream nextPut: $(.
+				names do: [ :each | aStream nextPutAll: each ] separatedBy: [ aStream nextPutAll: ', ' ].
+				aStream nextPut: $) ]
+		separatedBy: [ aStream nextPutAll: ', ' ]
 ]
 
 { #category : 'printing' }
@@ -82,5 +113,6 @@ DLRelationDeclaration >> writeOn: aStream [
 	qualifiers do: [ :each |
 			aStream
 				space;
-				nextPutAll: each ]
+				nextPutAll: each ].
+	self writeChoicesOn: aStream
 ]

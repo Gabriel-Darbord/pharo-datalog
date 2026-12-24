@@ -228,6 +228,13 @@ DLTable >> mark [
 	self catchUp
 ]
 
+{ #category : 'accessing' }
+DLTable >> marks [
+	"The position reached by the end of each round."
+
+	^ marks
+]
+
 { #category : 'statistics' }
 DLTable >> matchesFor: someColumns [
 	"About how many tuples have given values in the columns. An index over them knows. Without it, look at a sample: the product of the different values of each column, taken as independent."

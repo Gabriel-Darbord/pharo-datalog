@@ -59,7 +59,7 @@ DLRecordTerm >> children [
 	^ arguments
 ]
 
-{ #category : 'evaluation' }
+{ #category : 'compiling' }
 DLRecordTerm >> expressionIn: aScope [
 
 	^ DLMakeRecord new

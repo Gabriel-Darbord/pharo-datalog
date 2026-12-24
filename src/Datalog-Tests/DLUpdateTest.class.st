@@ -23,6 +23,37 @@ DLUpdateTest >> answersOf: aProgram [
 	^ aProgram relations collect: [ :each | each name -> each asArray asSet ]
 ]
 
+{ #category : 'asserting' }
+DLUpdateTest >> assert: someFacts isOneFactFor: someColumns among: allFacts [
+
+	| keys |
+	keys := someFacts collect: [ :fact | someColumns collect: [ :each | fact at: each ] ] as: Set.
+	self assert: keys size equals: someFacts size.
+	self assertCollection: allFacts includesAll: someFacts.
+	allFacts do: [ :fact | self assert: (keys includes: (someColumns collect: [ :each | fact at: each ])) ]
+]
+
+{ #category : 'asserting' }
+DLUpdateTest >> assertRightChoicesOf: aRandomProgram [
+	"A choice can have several right answers. The judge takes the chosen facts as given, and computes all the facts among which there was a choice."
+
+	| judge |
+	judge := DLProgram fromString: (DLRandomRichProgram judgeSeed: aRandomProgram seed) text.
+	aRandomProgram given do: [ :each |
+			| relation |
+			relation := judge relationNamed: each name.
+			relation removeAll: relation given asArray.
+			relation addAll: (program relationNamed: each name) asArray ].
+	aRandomProgram chosen do: [ :each | (judge relationNamed: each name) addAll: (program relationNamed: each name) asArray ].
+	aRandomProgram derivedNames do: [ :each |
+		self assertCollection: (program relationNamed: each) asArray hasSameElements: (judge relationNamed: each) asArray ].
+	aRandomProgram chosen do: [ :each |
+			self
+				assert: (program relationNamed: each name) asArray
+				isOneFactFor: each key
+				among: (judge relationNamed: each name , '_all') asArray ]
+]
+
 { #category : 'tests' }
 DLUpdateTest >> assertSameAsFromNothing [
 
@@ -51,6 +82,19 @@ DLUpdateTest >> changeAFactOf: aRandomProgram random: aRandom [
 	(relation given isEmpty or: [ (aRandom nextInteger: 2) = 1 ])
 		ifTrue: [ relation add: (aRandomProgram factOf: declared) ]
 		ifFalse: [ relation remove: (relation given asArray atRandom: aRandom) ]
+]
+
+{ #category : 'changing' }
+DLUpdateTest >> changeAll: aRandomProgram thenDo: aBlock [
+	"Change one to three facts, 5 times."
+
+	| random |
+	program := DLProgram fromString: aRandomProgram text.
+	random := Random seed: aRandomProgram seed.
+	program compute.
+	5 timesRepeat: [
+			(random nextInteger: 3) timesRepeat: [ self changeAFactOf: aRandomProgram random: random ].
+			aBlock value: aRandomProgram ]
 ]
 
 { #category : 'helpers' }
@@ -227,18 +271,24 @@ DLUpdateTest >> testRandomChanges [
 ]
 
 { #category : 'tests' }
+DLUpdateTest >> testRandomChangesOfProgramsWithChoice [
+
+	1 to: 200 do: [ :seed |
+	self changeAll: (DLRandomRichProgram choiceSeed: seed) thenDo: [ :written | self assertRightChoicesOf: written ] ]
+]
+
+{ #category : 'tests' }
 DLUpdateTest >> testRandomChangesOfRandomPrograms [
 	"300 programs, and 5 times one to three changes of the facts of each."
 
-	1 to: 300 do: [ :seed |
-			| random written |
-			written := DLRandomProgram seed: seed.
-			program := DLProgram fromString: written text.
-			random := Random seed: seed.
-			program compute.
-			5 timesRepeat: [
-					(random nextInteger: 3) timesRepeat: [ self changeAFactOf: written random: random ].
-					self assertSameAsFromNothing ] ]
+	1 to: 300 do: [ :seed | self changeAll: (DLRandomProgram seed: seed) thenDo: [ :written | self assertSameAsFromNothing ] ]
+]
+
+{ #category : 'tests' }
+DLUpdateTest >> testRandomChangesOfRichPrograms [
+	"With records, sum types, components, and rules with `<=`."
+
+	1 to: 400 do: [ :seed | self changeAll: (DLRandomRichProgram seed: seed) thenDo: [ :written | self assertSameAsFromNothing ] ]
 ]
 
 { #category : 'tests' }

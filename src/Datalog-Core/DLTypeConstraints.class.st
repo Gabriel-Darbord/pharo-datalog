@@ -261,6 +261,12 @@ DLTypeConstraints >> visitCounter: aCounter [
 ]
 
 { #category : 'visiting' }
+DLTypeConstraints >> visitIteration: anIteration [
+
+	self bound: anIteration by: (typing rootOf: #unsigned)
+]
+
+{ #category : 'visiting' }
 DLTypeConstraints >> visitNegation: aNegation [
 
 	sinks add: aNegation atom

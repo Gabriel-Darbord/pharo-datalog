@@ -35,7 +35,8 @@ Class {
 		'fact',
 		'clause',
 		'values',
-		'premises'
+		'premises',
+		'isReplaced'
 	],
 	#category : 'Datalog-Core-Proofs',
 	#package : 'Datalog-Core',
@@ -93,6 +94,13 @@ DLProof >> isGiven [
 	^ clause isNil
 ]
 
+{ #category : 'testing' }
+DLProof >> isReplaced [
+	"Was the fact there when a rule read it, and did a better one take its place later? A rule with `<=` says which one is better."
+
+	^ isReplaced
+]
+
 { #category : 'accessing' }
 DLProof >> origin [
 	"In a few words, where the fact comes from when no rule gives it."
@@ -133,7 +141,8 @@ DLProof >> setFact: aTuple relation: aRelation clause: aClauseOrNil values: aDic
 	relation := aRelation.
 	clause := aClauseOrNil.
 	values := aDictionary.
-	premises := someProofs
+	premises := someProofs.
+	isReplaced := relation subsumption isNotNil and: [ (relation table includes: fact) not ]
 ]
 
 { #category : 'printing' }
@@ -167,7 +176,8 @@ DLProof >> values [
 { #category : 'printing' }
 DLProof >> writeFactOn: aStream [
 
-	(DLAtom relation: relation name arguments: (fact collect: [ :each | DLConstant value: each ])) writeOn: aStream
+	(DLAtom relation: relation name arguments: (fact collect: [ :each | DLConstant value: each ])) writeOn: aStream.
+	isReplaced ifTrue: [ aStream nextPutAll: ' (replaced later)' ]
 ]
 
 { #category : 'printing' }

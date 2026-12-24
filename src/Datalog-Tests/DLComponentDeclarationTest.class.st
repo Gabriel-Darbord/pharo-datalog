@@ -4,8 +4,9 @@ I test `.comp` and `.init`: the names, the parameters, what a component inherits
 Class {
 	#name : 'DLComponentDeclarationTest',
 	#superclass : 'DLTestCase',
-	#category : 'Datalog-Tests',
-	#package : 'Datalog-Tests'
+	#category : 'Datalog-Tests-Rules',
+	#package : 'Datalog-Tests',
+	#tag : 'Rules'
 }
 
 { #category : 'tests' }

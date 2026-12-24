@@ -135,6 +135,12 @@ DLQuery >> relationNamed: aName ifAbsent: aBlock [
 	^ relations at: aName asString ifAbsent: [ outer relationNamed: aName ifAbsent: aBlock ]
 ]
 
+{ #category : 'accessing' }
+DLQuery >> round [
+
+	^ outer round
+]
+
 { #category : 'initialization' }
 DLQuery >> setOuter: aProgram body: aBody names: someNames [
 

@@ -29,7 +29,8 @@ Class {
 		'redeclared',
 		'openNames',
 		'records',
-		'componentDeclarations'
+		'componentDeclarations',
+		'round'
 	],
 	#category : 'Datalog-Core-Rules',
 	#package : 'Datalog-Core',
@@ -64,7 +65,7 @@ DLProgram >> addFact: aRule [
 	| atom relation values |
 	atom := aRule heads first.
 	relation := self relationNamed: atom relationName ifAbsent: [ ^ self addRule: aRule ].
-	relation arity = atom arity ifFalse: [ ^ self addRule: aRule ].
+	(relation isDelta or: [ relation arity ~= atom arity ]) ifTrue: [ ^ self addRule: aRule ].
 	values := atom arguments
 		          with: relation columns
 		          collect: [ :each :column | self valueOf: each as: column ifNone: [ ^ self addRule: aRule ] ].
@@ -345,6 +346,7 @@ DLProgram >> initialize [
 	arithmetics := Dictionary new.
 	records := DLRecords new.
 	counter := DLCount new.
+	round := DLRound new.
 	openNames := #(  ).
 	growthLimit := 1000000
 ]
@@ -483,6 +485,13 @@ DLProgram >> removeRule: aRule [
 	rules remove: aRule ifAbsent: [ DLError signal: 'This rule is not in the program: ' , aRule printString ].
 	self forgetAnswers.
 	^ aRule
+]
+
+{ #category : 'accessing' }
+DLProgram >> round [
+	"The number of the round that is computed."
+
+	^ round
 ]
 
 { #category : 'declaring' }

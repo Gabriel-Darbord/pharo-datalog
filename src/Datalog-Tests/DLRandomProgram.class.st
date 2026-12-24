@@ -61,6 +61,12 @@ DLRandomProgram >> bodyBelow: anInteger strictlyBelow: anotherInteger [
 ]
 
 { #category : 'choosing' }
+DLRandomProgram >> bodyOf: aRandomRelation [
+
+	^ self bodyBelow: aRandomRelation layer + 1 strictlyBelow: aRandomRelation layer
+]
+
+{ #category : 'choosing' }
 DLRandomProgram >> chance: aPercentage [
 
 	^ (random nextInteger: 100) <= aPercentage
@@ -71,7 +77,15 @@ DLRandomProgram >> chooseRelations [
 
 	given := (1 to: 2 + (random nextInteger: 2)) collect: [ :each | self relation: 'e' , each printString layer: 0 ].
 	derived := (1 to: 2 + (random nextInteger: 3)) collect: [ :each |
-		           self relation: 'r' , each printString layer: (random nextInteger: 3) ]
+		           self relation: 'r' , each printString layer: (random nextInteger: self layerCount) ]
+]
+
+{ #category : 'choosing' }
+DLRandomProgram >> chooseType [
+
+	^ (self chance: 70)
+		  ifTrue: [ #number ]
+		  ifFalse: [ #symbol ]
 ]
 
 { #category : 'choosing' }
@@ -85,13 +99,7 @@ DLRandomProgram >> constantOf: aType [
 { #category : 'writing' }
 DLRandomProgram >> declare: aRandomRelation [
 
-	stream << '.decl ' << aRandomRelation name << '('.
-	aRandomRelation types doWithIndex: [ :type :index |
-			index > 1 ifTrue: [ stream << ', ' ].
-			stream << 'c' << index printString << ':' << type ].
-	stream
-		<< ')';
-		lf
+	self write: '.decl ' , aRandomRelation name columns: aRandomRelation types words: ''
 ]
 
 { #category : 'accessing' }
@@ -106,6 +114,13 @@ DLRandomProgram >> factOf: aRandomRelation [
 	^ aRandomRelation types collect: [ :each | self constantOf: each ] as: Array
 ]
 
+{ #category : 'writing' }
+DLRandomProgram >> forgetNames [
+
+	known := Dictionary new.
+	self types do: [ :each | known at: each put: Set new ]
+]
+
 { #category : 'accessing' }
 DLRandomProgram >> given [
 	"The relations that have only facts."
@@ -113,11 +128,23 @@ DLRandomProgram >> given [
 	^ given
 ]
 
+{ #category : 'writing' }
+DLRandomProgram >> headNameOf: aRandomRelation [
+
+	^ aRandomRelation name
+]
+
 { #category : 'choosing' }
 DLRandomProgram >> knownNameOf: aType [
 	"A variable that has a value already, or nil."
 
 	^ (known at: aType) ifNotEmpty: [ :names | names asArray sorted atRandom: random ] ifEmpty: [ nil ]
+]
+
+{ #category : 'choosing' }
+DLRandomProgram >> layerCount [
+
+	^ 3
 ]
 
 { #category : 'choosing' }
@@ -146,13 +173,7 @@ DLRandomProgram >> relation: aString layer: anInteger [
 	arity := (self chance: 55)
 		         ifTrue: [ 2 ]
 		         ifFalse: [ random nextInteger: 3 ].
-	^ DLRandomRelation
-		  name: aString
-		  types: ((1 to: arity) collect: [ :each |
-					   (self chance: 70)
-						   ifTrue: [ #number ]
-						   ifFalse: [ #symbol ] ])
-		  layer: anInteger
+	^ DLRandomRelation name: aString types: ((1 to: arity) collect: [ :each | self chooseType ]) layer: anInteger
 ]
 
 { #category : 'choosing' }
@@ -180,14 +201,26 @@ DLRandomProgram >> text [
 
 	^ String streamContents: [ :aStream |
 			  stream := aStream.
-			  given do: [ :each | self declare: each ].
-			  derived do: [ :each |
-					  self declare: each.
-					  (stream << '.output ')
-						  << each name;
-						  lf ].
-			  given do: [ :each | (random nextInteger: 12) timesRepeat: [ self writeFactOf: each ] ].
-			  derived do: [ :each | (random nextInteger: 3) timesRepeat: [ self writeRuleOf: each ] ] ]
+			  self writeText ]
+]
+
+{ #category : 'choosing' }
+DLRandomProgram >> types [
+
+	^ #( number symbol )
+]
+
+{ #category : 'writing' }
+DLRandomProgram >> write: aString columns: someTypes words: anotherString [
+
+	stream << aString << '('.
+	someTypes doWithIndex: [ :type :index |
+			index > 1 ifTrue: [ stream << ', ' ].
+			stream << 'c' << index printString << ':' << type ].
+	stream
+		<< ')';
+		<< anotherString;
+		lf
 ]
 
 { #category : 'writing' }
@@ -267,6 +300,12 @@ DLRandomProgram >> writeFactOf: aRandomRelation [
 ]
 
 { #category : 'writing' }
+DLRandomProgram >> writeFactsOf: aRandomRelation [
+
+	(random nextInteger: 12) timesRepeat: [ self writeFactOf: aRandomRelation ]
+]
+
+{ #category : 'writing' }
 DLRandomProgram >> writeKnownTermOf: aType [
 
 	| name |
@@ -294,6 +333,14 @@ DLRandomProgram >> writeNegationBelow: anInteger [
 ]
 
 { #category : 'writing' }
+DLRandomProgram >> writeOutputOf: aString [
+
+	(stream << '.output ')
+		<< aString;
+		lf
+]
+
+{ #category : 'writing' }
 DLRandomProgram >> writePatternOf: aType [
 
 	| choice name |
@@ -309,13 +356,28 @@ DLRandomProgram >> writePatternOf: aType [
 DLRandomProgram >> writeRuleOf: aRandomRelation [
 
 	| body |
-	known := Dictionary new.
-	known at: #number put: Set new.
-	known at: #symbol put: Set new.
-	body := self bodyBelow: aRandomRelation layer + 1 strictlyBelow: aRandomRelation layer.
-	stream << aRandomRelation name << '('.
+	self forgetNames.
+	body := self bodyOf: aRandomRelation.
+	stream << (self headNameOf: aRandomRelation) << '('.
 	aRandomRelation types do: [ :each | self writeKnownTermOf: each ] separatedBy: [ stream << ', ' ].
 	(stream << ') :- ' << body)
 		<< '.';
 		lf
+]
+
+{ #category : 'writing' }
+DLRandomProgram >> writeRulesOf: aRandomRelation [
+
+	(random nextInteger: 3) timesRepeat: [ self writeRuleOf: aRandomRelation ]
+]
+
+{ #category : 'writing' }
+DLRandomProgram >> writeText [
+
+	given do: [ :each | self declare: each ].
+	derived do: [ :each |
+			self declare: each.
+			self writeOutputOf: each name ].
+	given do: [ :each | self writeFactsOf: each ].
+	derived do: [ :each | self writeRulesOf: each ]
 ]

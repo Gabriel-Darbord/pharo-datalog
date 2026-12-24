@@ -26,7 +26,7 @@ DLOpenRecord >> places: someIndexes registers: someRegisters tests: someAssociat
 	tests := someAssociations
 ]
 
-{ #category : 'evaluation' }
+{ #category : 'evaluating' }
 DLOpenRecord >> run: aFrame [
 
 	| record |

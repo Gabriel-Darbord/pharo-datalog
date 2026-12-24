@@ -25,6 +25,12 @@ DLProver class >> for: aProgram [
 	^ self new setProgram: aProgram
 ]
 
+{ #category : 'testing' }
+DLProver >> needsNoRule: aTuple in: aRelation [
+
+	^ aRelation isDerived not or: [ aRelation isDelta or: [ aRelation given includes: aTuple ] ]
+]
+
 { #category : 'proving' }
 DLProver >> proofOf: aTuple in: aRelation [
 	"Two parts of a relation share the proofs of their facts."
@@ -60,16 +66,19 @@ DLProver >> proofOf: aTuple in: aRelation by: aClause with: aDictionary [
 
 { #category : 'proving' }
 DLProver >> prove: aTuple in: aRelation [
+	"A counter of rounds has the number of the round that made the fact."
 
-	| round clauses |
-	(aRelation whole isDerived not or: [ aRelation whole given includes: aTuple ]) ifTrue: [
-		^ DLProof of: aTuple in: aRelation whole ].
-	round := aRelation table roundOf: (aRelation table positionOf: aTuple).
+	| history round clauses number |
+	(self needsNoRule: aTuple in: aRelation whole) ifTrue: [ ^ DLProof of: aTuple in: aRelation whole ].
+	history := aRelation history.
+	round := history roundOf: (history positionOf: aTuple).
 	clauses := aRelation component clauses select: [ :each | each head relationName = aRelation name ].
 	clauses do: [ :clause |
 			| derivation |
 			derivation := derivations at: clause ifAbsentPut: [ DLDerivation of: clause in: program ].
-			(derivation valuesFor: aTuple before: round) ifNotNil: [ :values |
+			number := program round number.
+			program round number: round - 1.
+			([ derivation valuesFor: aTuple before: round ] ensure: [ program round number: number ]) ifNotNil: [ :values |
 					^ self
 						  proofOf: aTuple
 						  in: aRelation

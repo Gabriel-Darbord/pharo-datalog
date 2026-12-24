@@ -188,11 +188,10 @@ DLMagic >> isNarrowing: aRelation at: aColumn [
 
 { #category : 'testing' }
 DLMagic >> isOpen: aRelation [
-	"Is it worth looking at the rules? Not when the facts are there already. A counter or a limit of size gives other facts to a part than to the whole."
+	"Is it worth looking at the rules? Not when the facts are there already. Nor when a part would give other facts than the whole."
 
 	^ aRelation isDerived and: [
-			  aRelation component isComputed not and: [
-				  aRelation sizeLimit isNil and: [ (aRelation component clauses anySatisfy: [ :each | each hasCounter ]) not ] ] ]
+			  aRelation component isComputed not and: [ aRelation component computesAsAWhole not ] ]
 ]
 
 { #category : 'testing' }

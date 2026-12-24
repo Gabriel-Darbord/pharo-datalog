@@ -81,17 +81,29 @@ DLProofChecker >> hasVariableTwice: anAtom [
 	^ names asSet size < names size
 ]
 
+{ #category : 'checking' }
+DLProofChecker >> is: aValue anInstanceOf: aTerm learning: values [
+	"A record is looked at part after part."
+
+	aTerm isUnnamed ifTrue: [ ^ true ].
+	(aTerm isVariable and: [ (values includesKey: aTerm name) not ]) ifTrue: [
+			values at: aTerm name put: aValue.
+			^ true ].
+	aTerm isRecord ifFalse: [ ^ (self valueOf: aTerm with: values) = aValue ].
+	(aValue isNotNil and: [ aValue tag = aTerm tag ]) ifFalse: [ ^ false ].
+	aTerm arguments
+		with: aValue asArray
+		do: [ :term :value | (self is: value anInstanceOf: term learning: values) ifFalse: [ ^ false ] ].
+	^ true
+]
+
 { #category : 'evaluating' }
 DLProofChecker >> is: aFact fitFor: someTerms with: values [
 	"A name without a value is local to an aggregate: it takes the one of the fact, and has it for the other arguments too."
 
 	| all |
 	all := values copy.
-	someTerms with: aFact do: [ :term :value |
-			term isUnnamed ifFalse: [
-					(term isVariable and: [ (all includesKey: term name) not ])
-						ifTrue: [ all at: term name put: value ]
-						ifFalse: [ (self valueOf: term with: all) = value ifFalse: [ ^ false ] ] ] ].
+	someTerms with: aFact do: [ :term :value | (self is: value anInstanceOf: term learning: all) ifFalse: [ ^ false ] ].
 	^ true
 ]
 
@@ -104,6 +116,7 @@ DLProofChecker >> is: aLiteral trueIn: aProof [
 	aLiteral isNegation ifTrue: [
 			^ (answers at: aLiteral atom relationName) noneSatisfy: [ :each |
 				  self is: each fitFor: aLiteral atom arguments with: aProof values ] ].
+	aLiteral right isRecord ifTrue: [ ^ self isRecordTrue: aLiteral with: aProof values copy ].
 	^ self
 		  compare: (self valueOf: aLiteral left with: aProof values)
 		  by: aLiteral operator
@@ -115,6 +128,13 @@ DLProofChecker >> isGiven: aProof [
 
 	aProof relation givenDo: [ :each | each = aProof fact ifTrue: [ ^ true ] ].
 	^ false
+]
+
+{ #category : 'checking' }
+DLProofChecker >> isRecordTrue: aComparison with: values [
+
+	^ (self is: (self valueOf: aComparison left with: values) anInstanceOf: aComparison right learning: values)
+	  = (aComparison operator = '=')
 ]
 
 { #category : 'initialization' }

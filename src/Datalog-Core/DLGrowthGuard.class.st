@@ -135,7 +135,7 @@ DLGrowthGuard >> isOld: aTerm [
 { #category : 'testing' }
 DLGrowthGuard >> isSettled: aTerm [
 
-	aTerm nodesDo: [ :each | each isCounter ifTrue: [ ^ false ] ].
+	aTerm nodesDo: [ :each | (each isCounter or: [ each isIteration ]) ifTrue: [ ^ false ] ].
 	^ aTerm outerVariableNames allSatisfy: [ :each | settled includes: each ]
 ]
 

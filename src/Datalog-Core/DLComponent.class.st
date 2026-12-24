@@ -8,6 +8,8 @@ When facts change, I do not begin again, unless I count or sum over what changed
 1. I withdraw every fact that has a derivation with a fact that is gone.
 2. I put back the ones that still have another derivation.
 3. I go on with the rounds, from the facts that are new.
+
+A rule with `<=` takes facts away. A DLSubsumption does it for its relation, at the end of each round. The answer then depends on the rounds, as it does with a choice or a counter, so I begin again after every change.
 "
 Class {
 	#name : 'DLComponent',
@@ -25,7 +27,8 @@ Class {
 		'followingPlans',
 		'additionPlans',
 		'growingClauses',
-		'made'
+		'made',
+		'subsumptions'
 	],
 	#category : 'Datalog-Core-Evaluation',
 	#package : 'Datalog-Core',
@@ -67,25 +70,47 @@ DLComponent >> compute [
 	computed := true
 ]
 
+{ #category : 'testing' }
+DLComponent >> computesAsAWhole [
+	"Do my facts depend on the order in which they come, or on their round? Then a part of them, or a change, needs all the rounds again."
+
+	^ subsumptions isNotEmpty or: [
+			  (relations anySatisfy: [ :each | each sizeLimit isNotNil or: [ each hasChoice or: [ each isDelta ] ] ]) or: [
+				  clauses anySatisfy: [ :each | each hasCounter ] ] ]
+]
+
 { #category : 'computing' }
 DLComponent >> countFactsOf: aPlan [
 	"Run the plan, and answer how many new facts it gave."
 
-	| table before |
-	table := (program relationNamed: aPlan clause head relationName) table.
-	before := table count.
+	| sink before |
+	sink := self sinkOf: aPlan clause.
+	before := sink count.
 	aPlan run.
-	made := made + table count - before.
-	^ table count - before
+	^ sink count - before
+]
+
+{ #category : 'evaluation' }
+DLComponent >> endRound [
+
+	relations do: [ :each | each growth advance ].
+	relations do: [ :each | each noteRound: program round number ].
+	program round number: program round number + 1
 ]
 
 { #category : 'computing' }
 DLComponent >> evaluate [
 
+	| outer |
 	self plan.
+	outer := program round number.
+	program round number: 0.
 	relations do: [ :each | each beginAgain ].
 	basePlans do: [ :each | each run ].
-	self spread
+	subsumptions do: [ :each | each reduceWhole ].
+	self spread.
+	program round number: outer.
+	subsumptions do: [ :each | each relation compact ]
 ]
 
 { #category : 'explaining' }
@@ -122,7 +147,8 @@ DLComponent >> explainOn: aStream [
 				print: each steps first literal;
 				nextPut: $:;
 				cr.
-			self explainSteps: each steps allButFirst on: aStream ]
+			self explainSteps: each steps allButFirst on: aStream ].
+	subsumptions do: [ :each | each explainOn: aStream ]
 ]
 
 { #category : 'explaining' }
@@ -176,7 +202,7 @@ DLComponent >> isOwn: anAtom [
 { #category : 'testing' }
 DLComponent >> isRecursive [
 
-	^ clauses anySatisfy: [ :each | (self ownPositionsIn: each) isNotEmpty ]
+	^ (relations anySatisfy: [ :each | each isDelta ]) or: [ clauses anySatisfy: [ :each | (self ownPositionsIn: each) isNotEmpty ] ]
 ]
 
 { #category : 'updating' }
@@ -195,11 +221,9 @@ DLComponent >> makesValues: anAtom [
 
 { #category : 'updating' }
 DLComponent >> mustBeginAgain [
-	"An aggregate over a relation that changed can take back any fact. A counter gives other numbers when only a part is computed again. A limit of size keeps the facts that came first."
+	"An aggregate over a relation that changed can take back any fact."
 
-	^ (relations anySatisfy: [ :each | each sizeLimit isNotNil ]) or: [
-		  (self aggregatedRelations anySatisfy: [ :each | each change isEffective ]) or: [
-			  clauses anySatisfy: [ :each | each hasCounter ] ] ]
+	^ self computesAsAWhole or: [ self aggregatedRelations anySatisfy: [ :each | each change isEffective ] ]
 ]
 
 { #category : 'accessing' }
@@ -224,8 +248,14 @@ DLComponent >> plan [
 			| own |
 			own := self ownPositionsIn: clause.
 			own isEmpty
-				ifTrue: [ basePlans add: (self planOf: clause views: (Array new: clause literals size) first: nil) ]
-				ifFalse: [ own do: [ :each | self planLoop: clause from: each of: own ] ] ]
+				ifTrue: [
+						basePlans add: (self
+								 planOf: clause
+								 views: (Array new: clause literals size)
+								 first: nil
+								 sink: (program relationNamed: clause head relationName) table) ]
+				ifFalse: [ own do: [ :each | self planLoop: clause from: each of: own ] ] ].
+	subsumptions do: [ :each | each plan ]
 ]
 
 { #category : 'planning' }
@@ -287,17 +317,21 @@ DLComponent >> planLoop: aClause from: aPosition of: somePositions [
 							 each = aPosition
 								 ifTrue: [ growth delta ]
 								 ifFalse: [ growth earlier ] ]) ].
-	loopPlans add: (views at: aPosition) -> (self planOf: aClause views: views first: aPosition)
+	loopPlans add: (views at: aPosition) -> (self
+			 planOf: aClause
+			 views: views
+			 first: aPosition
+			 sink: (self sinkOf: aClause))
 ]
 
 { #category : 'planning' }
-DLComponent >> planOf: aClause views: someViews first: aPositionOrNil [
+DLComponent >> planOf: aClause views: someViews first: aPositionOrNil sink: aSink [
 
 	^ (DLPlanner on: program)
 		  plan: aClause
 		  views: someViews
 		  first: aPositionOrNil
-		  sink: (program relationNamed: aClause head relationName) table
+		  sink: aSink
 ]
 
 { #category : 'planning' }
@@ -349,6 +383,16 @@ DLComponent >> putBack [
 				(plans anySatisfy: [ :each | each runWith: tuple ]) ifTrue: [ relation table add: tuple ] ] ]
 ]
 
+{ #category : 'evaluation' }
+DLComponent >> reduceRound: someClauses [
+	"Let the rules with `<=` choose among the new facts. Of those from clauses that may never end, only the ones that stay count."
+
+	subsumptions do: [ :each |
+			| kept |
+			kept := each reduceRound.
+			(someClauses anySatisfy: [ :clause | clause head relationName = each relation name ]) ifTrue: [ made := made + kept ] ]
+]
+
 { #category : 'planning' }
 DLComponent >> relationAt: aPosition of: aClause [
 	"The relation of an atom or a negation of the body."
@@ -378,8 +422,14 @@ DLComponent >> runRound [
 					clause := each value clause.
 					(self growingClauses includes: clause)
 						ifFalse: [ each value run ]
-						ifTrue: [ (self countFactsOf: each value) > 0 ifTrue: [ growing addIfNotPresent: clause rule ] ] ] ].
-	(growing isEmpty or: [ made <= program growthLimit ]) ifFalse: [ self stopGrowthOf: growing ]
+						ifTrue: [
+								| count |
+								count := self countFactsOf: each value.
+								count > 0 ifTrue: [ growing addIfNotPresent: clause ].
+								(program relationNamed: clause head relationName) subsumption ifNil: [ made := made + count ] ] ] ].
+	self reduceRound: growing.
+	(growing isEmpty or: [ made <= program growthLimit ]) ifFalse: [
+		self stopGrowthOf: (growing collect: [ :each | each rule ]) removeDuplicates ]
 ]
 
 { #category : 'computing' }
@@ -394,21 +444,47 @@ DLComponent >> setProgram: aProgram relations: someRelations clauses: someClause
 
 	program := aProgram.
 	relations := someRelations.
-	clauses := someClauses.
+	clauses := someClauses reject: [ :each | each isSubsumption ].
 	computed := false.
-	relations do: [ :each | each component: self ]
+	relations do: [ :each | each component: self ].
+	self setSubsumptions: (someClauses select: [ :each | each isSubsumption ])
+]
+
+{ #category : 'initialization' }
+DLComponent >> setSubsumptions: someClauses [
+
+	subsumptions := OrderedCollection new.
+	relations do: [ :each |
+			| own |
+			own := someClauses select: [ :clause | clause head relationName = each name ].
+			own ifNotEmpty: [
+					each subsumption: (DLSubsumption
+							 of: each
+							 clauses: own
+							 for: self
+							 in: program).
+					subsumptions add: each subsumption ] ]
+]
+
+{ #category : 'planning' }
+DLComponent >> sinkOf: aClause [
+	"What takes the facts of the clause during a round."
+
+	| relation |
+	relation := program relationNamed: aClause head relationName.
+	^ relation subsumption ifNil: [ relation table ]
 ]
 
 { #category : 'computing' }
 DLComponent >> spread [
 	"Go on with the rounds until one finds nothing."
 
-	relations do: [ :each | each growth advance ].
+	self endRound.
 	self isRecursive ifFalse: [ ^ self ].
 	made := 0.
 	[ self hasNews and: [ self hasEnough not ] ] whileTrue: [
 			self runRound.
-			relations do: [ :each | each growth advance ] ]
+			self endRound ]
 ]
 
 { #category : 'computing' }
@@ -459,7 +535,7 @@ DLComponent >> usedRelations [
 
 	| used |
 	used := OrderedCollection new.
-	clauses do: [ :clause |
+	clauses , (subsumptions flatCollect: [ :each | each clauses ]) do: [ :clause |
 			clause nodesDo: [ :each |
 					each isAtom ifTrue: [
 							| relation |

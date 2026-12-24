@@ -96,6 +96,12 @@ DLNode >> isGenerator [
 ]
 
 { #category : 'testing' }
+DLNode >> isIteration [
+
+	^ false
+]
+
+{ #category : 'testing' }
 DLNode >> isNegation [
 
 	^ false

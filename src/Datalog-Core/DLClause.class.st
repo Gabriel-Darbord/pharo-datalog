@@ -27,10 +27,28 @@ DLClause >> children [
 	^ { head } , literals
 ]
 
+{ #category : 'accessing' }
+DLClause >> comparedPositions [
+	"The places of the two facts that a rule with `<=` compares: they are the first atoms."
+
+	^ ((1 to: literals size) select: [ :each | (literals at: each) isAtom ]) first: 2
+]
+
+{ #category : 'accessing' }
+DLClause >> conditions [
+	"The literals, without the two facts that a rule with `<=` compares: these are no reason to compute the relation before itself."
+
+	| compared |
+	self isSubsumption ifFalse: [ ^ literals ].
+	compared := self comparedPositions.
+	^ (1 to: literals size) reject: [ :each | compared includes: each ] thenCollect: [ :each | literals at: each ]
+]
+
 { #category : 'testing' }
 DLClause >> hasCounter [
+	"Does the result depend on when I am run?"
 
-	self nodesDo: [ :each | each isCounter ifTrue: [ ^ true ] ].
+	self nodesDo: [ :each | (each isCounter or: [ each isIteration ]) ifTrue: [ ^ true ] ].
 	^ false
 ]
 
@@ -51,6 +69,12 @@ DLClause >> head: anAtom literals: someLiterals [
 DLClause >> isFact [
 
 	^ literals isEmpty
+]
+
+{ #category : 'testing' }
+DLClause >> isSubsumption [
+
+	^ rule isSubsumption
 ]
 
 { #category : 'accessing' }
@@ -74,9 +98,9 @@ DLClause >> literals [
 
 { #category : 'accessing' }
 DLClause >> parts [
-	"The literals, and the arguments of the head: an aggregate can be in both."
+	"The conditions, and the arguments of the head: an aggregate can be in both."
 
-	^ literals asArray , head arguments
+	^ self conditions asArray , head arguments
 ]
 
 { #category : 'accessing' }

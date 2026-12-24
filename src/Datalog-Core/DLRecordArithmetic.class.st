@@ -45,7 +45,7 @@ DLRecordArithmetic >> store: someValues in: someFields ifNot: aBlock [
 		  (program arithmeticFor: (program types kindOf: field typeName)) stored: value ifNot: [ ^ aBlock value ] ]
 ]
 
-{ #category : 'converting' }
+{ #category : 'conversions' }
 DLRecordArithmetic >> stored: aValue ifNot: aBlock [
 	"The type says which fields the value has."
 

@@ -165,6 +165,19 @@ DLProofTest >> testEveryAnswerOfRandomPrograms [
 ]
 
 { #category : 'tests' }
+DLProofTest >> testEveryAnswerOfRichPrograms [
+	"Records, sum types, components, and facts that a better one replaced later."
+
+	1 to: 1000 do: [ :each | self assertProofsOf: (DLProgram fromString: (DLRandomRichProgram seed: each) text) ]
+]
+
+{ #category : 'tests' }
+DLProofTest >> testEveryAnswerWithChoice [
+
+	1 to: 300 do: [ :each | self assertProofsOf: (DLProgram fromString: (DLRandomRichProgram choiceSeed: each) text) ]
+]
+
+{ #category : 'tests' }
 DLProofTest >> testEveryAnswerWithItsOwnQuestion [
 	"A proof for a question is made from the parts of the relations that the question needs, when the program has not computed them."
 

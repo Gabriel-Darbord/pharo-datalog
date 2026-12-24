@@ -40,6 +40,11 @@ DLSouffleProgram class >> kinds [
 	^ {
 		  ('Unable to stratify' -> #stratification).
 		  ('Undefined relation' -> #undefinedRelation).
+		  ('Attribute ' -> #undefinedColumn).
+		  ('Subsumpti' -> #subsumption).
+		  ('Relation "' -> #subsumption).
+		  ('Unexpected rules' -> #delta).
+		  ('Unexpected facts' -> #delta).
 		  ('Mismatching arity of relation' -> #arity).
 		  ('Underscore in head' -> #unnamedInHead).
 		  ('Underscore in' -> #unnamed).

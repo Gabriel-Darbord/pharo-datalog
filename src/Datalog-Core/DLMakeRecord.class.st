@@ -20,7 +20,7 @@ DLMakeRecord >> setRecords: aDLRecords arguments: someExpressions [
 	arguments := someExpressions asArray
 ]
 
-{ #category : 'evaluation' }
+{ #category : 'evaluating' }
 DLMakeRecord >> valueIn: aFrame [
 
 	^ records withAll: (arguments collect: [ :each | each valueIn: aFrame ])

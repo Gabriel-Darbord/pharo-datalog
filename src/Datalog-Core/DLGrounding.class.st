@@ -75,7 +75,7 @@ DLGrounding >> grounds: aTerm [
 	"Is the value of the term known? The one of an aggregate always is, whatever its body says."
 
 	aTerm isAggregate ifTrue: [ ^ aTerm ~~ excluded ].
-	aTerm isUnnamed ifTrue: [ ^ false ].
+	(aTerm isUnnamed or: [ aTerm isIteration ]) ifTrue: [ ^ false ].
 	aTerm isVariable ifTrue: [ ^ names includes: aTerm name ].
 	(aTerm isRecord and: [ opened includes: aTerm ]) ifTrue: [ ^ true ].
 	^ aTerm children allSatisfy: [ :each | self grounds: each ]

@@ -4,8 +4,9 @@ I test records and `nil`: their types, how a rule makes one and takes one apart,
 Class {
 	#name : 'DLRecordTest',
 	#superclass : 'DLTestCase',
-	#category : 'Datalog-Tests',
-	#package : 'Datalog-Tests'
+	#category : 'Datalog-Tests-Rules',
+	#package : 'Datalog-Tests',
+	#tag : 'Rules'
 }
 
 { #category : 'running' }
