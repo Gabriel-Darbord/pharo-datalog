@@ -188,10 +188,10 @@ DLSouffleProgram >> compareError: anError [
 	anError problems
 		detect: [ :each | each kind = #unsupported ]
 		ifFound: [ :each | ^ self say: #excluded because: (each text copyAfterLast: $:) trimBoth ].
-	found := (anError problems collect: [ :each | each kind -> (each place ifNotNil: [ :place | place line ]) ]) asSet.
+	found := anError problems collect: [ :each | each kind -> (each place ifNotNil: [ :place | place line ]) ] as: Set.
 	expected := self expectedProblems.
 	"A cycle through a negation has one error in Souffle and one for each negation here."
-	((found collect: [ :each | each key ]) asArray = #( stratification ) and: [
+	((found collect: [ :each | each key ] as: Set) = (Set with: #stratification) and: [
 		 expected isNotEmpty and: [ found includesAll: expected ] ]) ifTrue: [ found := expected ].
 	found = expected ifTrue: [ ^ self say: #refused because: (self printedProblems: found) ].
 	self say: #different because: (String streamContents: [ :stream |

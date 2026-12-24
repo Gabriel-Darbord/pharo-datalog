@@ -104,7 +104,7 @@ DLLowering >> lowerAggregateOf: anEquality in: someLiterals known: someNames use
 	witnesses ifEmpty: [ ^ self ].
 	names := self new: (locals reject: [ :each | witnesses includes: each ]).
 	body := self flatBodyOf: aggregate.
-	copies := (body collect: [ :each | self rename: each names: names ]) asOrderedCollection.
+	copies := body collect: [ :each | self rename: each names: names ] as: OrderedCollection.
 	copies add: ((self rename: aggregate target names: names) is: anEquality left).
 	result addAll: (self lower: copies known: settled used: otherNames)
 ]

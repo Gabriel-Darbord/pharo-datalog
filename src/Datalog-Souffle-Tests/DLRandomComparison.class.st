@@ -9,6 +9,9 @@ I compare the engine with the program `souffle`, on programs made at random.
 I write each program in a directory of its own, let Souffle run them all, and compare each derived relation. A program that Souffle refuses must be refused here too. The environment variable `DATALOG_SOUFFLE_SHELL` is the command that runs a shell script where `souffle` is found, for example `sh`.
 
 A comparison of programs that answer nothing proves nothing, so I count those that have answers.
+
+A rule with `<=` takes facts away between two rounds, so an answer can depend on the round in which a fact comes. Souffle rewrites the rules before it runs them, and this can move a fact to another round: then Souffle does not agree with itself. So a program that differs runs again without these rewritings. When it gives our answers then, I count it in #rewritten, and it is not a difference.
+
 "
 Class {
 	#name : 'DLRandomComparison',
@@ -19,7 +22,8 @@ Class {
 		'differences',
 		'answering',
 		'refused',
-		'writer'
+		'writer',
+		'rewritten'
 	],
 	#category : 'Datalog-Souffle-Tests',
 	#package : 'Datalog-Souffle-Tests'
@@ -50,7 +54,23 @@ DLRandomComparison >> compare [
 	self
 		writePrograms;
 		runSouffle.
-	seeds do: [ :each | self compareSeed: each ]
+	seeds do: [ :each | self compareSeed: each ].
+	differences ifNotEmpty: [ self compareAsWritten ]
+]
+
+{ #category : 'running' }
+DLRandomComparison >> compareAsWritten [
+	"Look again at the programs that differ, when Souffle runs their rules as they are written."
+
+	| suspects |
+	suspects := differences collect: [ :each | each key ] as: Set.
+	self
+		writeScript: 'rewritten'
+		for: suspects
+		options: '--disable-transformers=PartitionBodyLiteralsTransformer,MinimiseProgramTransformer '.
+	self run: 'rewritten'.
+	differences := differences select: [ :each | self isDifferent: each key ].
+	rewritten := suspects size - (differences collect: [ :each | each key ] as: Set) size
 ]
 
 { #category : 'running' }
@@ -106,6 +126,18 @@ DLRandomComparison >> directoryOf: aSeed [
 ]
 
 { #category : 'running' }
+DLRandomComparison >> isDifferent: aSeed [
+
+	| random place |
+	place := self directoryOf: aSeed.
+	(place / 'refused') exists ifTrue: [ ^ true ].
+	random := self programFor: aSeed.
+	^ [ (self differencesOf: (self computed: random) written: random in: place) isNotEmpty ]
+		  on: DLError
+		  do: [ true ]
+]
+
+{ #category : 'running' }
 DLRandomComparison >> linesFor: aString in: aDirectory [
 	"What Souffle wrote."
 
@@ -141,16 +173,32 @@ DLRandomComparison >> report [
 				  nextPutAll: ' with answers, ';
 				  print: refused;
 				  nextPutAll: ' refused, ';
+				  print: rewritten;
+				  nextPutAll: ' the same only as written, ';
 				  print: differences size;
 				  nextPutAll: ' differences' ]
+]
+
+{ #category : 'accessing' }
+DLRandomComparison >> rewritten [
+	"How many programs have our answers only when Souffle runs their rules as they are written."
+
+	^ rewritten
+]
+
+{ #category : 'running' }
+DLRandomComparison >> run: aString [
+
+	LibC runCommand: (' ' join: {
+				 self class shellOrNil.
+				 (directory / (aString , '.sh')) pathString })
 ]
 
 { #category : 'running' }
 DLRandomComparison >> runSouffle [
 
-	LibC runCommand: (' ' join: {
-				 self class shellOrNil.
-				 (directory / 'run.sh') pathString })
+	self writeScript: 'run' for: seeds options: ''.
+	self run: 'run'
 ]
 
 { #category : 'initialization' }
@@ -161,7 +209,8 @@ DLRandomComparison >> setDirectory: aDirectory seeds: someIntegers [
 	writer := DLRandomProgram.
 	differences := OrderedCollection new.
 	answering := 0.
-	refused := 0
+	refused := 0.
+	rewritten := 0
 ]
 
 { #category : 'running' }
@@ -177,13 +226,27 @@ DLRandomComparison >> writePrograms [
 	directory ensureDeleteAll.
 	seeds do: [ :each |
 			(self directoryOf: each) ensureCreateDirectory.
-			(self directoryOf: each) / 'program.dl' writeStreamDo: [ :stream | stream nextPutAll: (self textFor: each) ] ].
-	directory / 'run.sh' writeStreamDo: [ :stream |
+			(self directoryOf: each) / 'program.dl' writeStreamDo: [ :stream | stream nextPutAll: (self textFor: each) ] ]
+]
+
+{ #category : 'running' }
+DLRandomComparison >> writeScript: aString for: someSeeds options: options [
+
+	directory / (aString , '.txt') writeStreamDo: [ :stream |
+			someSeeds do: [ :each |
+					stream
+						<< (self directoryOf: each) basename;
+						lf ] ].
+	directory / (aString , '.sh') writeStreamDo: [ :stream |
 			(stream << 'cd ')
 				<< directory pathString;
 				lf.
 			stream
-				<< 'ls -d p* | xargs -P 2 -I% sh -c "souffle -D % %/program.dl > %/log 2>&1 || touch %/refused"';
+				<< 'xargs -P 2 -I% sh -c "souffle ';
+				<< options;
+				<< '-D % %/program.dl > %/log 2>&1 || touch %/refused" < ';
+				<< aString;
+				<< '.txt';
 				lf ]
 ]
 

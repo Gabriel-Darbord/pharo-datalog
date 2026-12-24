@@ -196,8 +196,9 @@ DLTable >> hasManyHoles [
 
 { #category : 'private' }
 DLTable >> hold: anInteger [
-	"Have places for so many tuples."
+	"Have places for so many tuples. The index over all columns grows at the same time, by three arrays."
 
+	self reserve: arity + 3 * 4 * anInteger.
 	stores withIndexDo: [ :store :column |
 			stores at: column put: ((store class new: anInteger)
 					 replaceFrom: 1
@@ -330,6 +331,14 @@ DLTable >> remove: aTuple [
 	self allIndexesDo: [ :each | each forget: position ].
 	holes := holes + 1.
 	^ true
+]
+
+{ #category : 'private' }
+DLTable >> reserve: aNumberOfBytes [
+	"An array of some megabytes that finds no place makes Pharo collect all the garbage first, each time. This took a third of the time of a large computation. So ask for the memory before, when little is free: parameter 54 is the number of free bytes."
+
+	(aNumberOfBytes > 1000000 and: [ (Smalltalk vm parameterAt: 54) < (aNumberOfBytes * 2) ]) ifTrue: [
+		Smalltalk growMemoryByAtLeast: aNumberOfBytes ]
 ]
 
 { #category : 'initialization' }

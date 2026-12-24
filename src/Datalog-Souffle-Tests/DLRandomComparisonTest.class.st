@@ -24,6 +24,7 @@ DLRandomComparisonTest >> compare: aComparisonClass with: aWriter [
 	aWriter ifNotNil: [ comparison writer: aWriter ].
 	comparison compare.
 	self assertEmpty: comparison differences.
+	self assert: comparison rewritten <= (count // 1000).
 	self assert: comparison refused equals: 0.
 	self assert: comparison answering > (count // 2).
 	comparison deletePrograms

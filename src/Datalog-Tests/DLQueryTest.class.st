@@ -18,8 +18,9 @@ DLQueryTest >> check: aName with: aFact at: someColumns in: someFacts [
 			             (someColumns includes: each)
 				             ifTrue: [ aFact at: each ]
 				             ifFalse: [ DLVariable named: ('x' , each printString) asSymbol ] ].
-	expected := (someFacts select: [ :fact | someColumns allSatisfy: [ :each | (fact at: each) = (aFact at: each) ] ]) collect: [
-		            :fact | others collect: [ :each | fact at: each ] ].
+	expected := someFacts
+		            select: [ :fact | someColumns allSatisfy: [ :each | (fact at: each) = (aFact at: each) ] ]
+		            thenCollect: [ :fact | others collect: [ :each | fact at: each ] ].
 	found := (DLQuery
 		          to: program
 		          literal: (program relationNamed: aName) @ arguments

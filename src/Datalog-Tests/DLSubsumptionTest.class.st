@@ -37,6 +37,25 @@ DLSubsumptionTest >> testChanges [
 ]
 
 { #category : 'tests' }
+DLSubsumptionTest >> testConditionOnANeighbour [
+	"The first facts of a relation are reduced with all the first facts of the relations around it. Souffle gives the same."
+
+	program addString: '.decl start(x: number)
+start(1). start(2). start(5).
+.decl allowed(x: number, y: number)
+.decl kept(x: number, y: number)
+.decl used(x: number)
+allowed(1, x) :- start(x).
+allowed(y, y) :- used(y), y > 9.
+kept(1, x) :- start(x).
+kept(1, y) :- allowed(y, _), y > 9.
+used(y) :- kept(_, y).
+kept(x, y) <= kept(x, better) :- y < better, allowed(x, _).'.
+	self assert: 'kept' gives: #( #( 1 5 ) ).
+	self assert: 'used' gives: #( #( 5 ) )
+]
+
+{ #category : 'tests' }
 DLSubsumptionTest >> testExplain [
 
 	self shortest.

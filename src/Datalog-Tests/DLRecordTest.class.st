@@ -80,9 +80,11 @@ DLRecordTest >> testArraysAreRecords [
 	list := self lists.
 	list add: #( #( 1 #( 2 nil ) ) ).
 	list add: { nil }.
-	self assert: (list asArray collect: [ :each | each first ifNotNil: [ :record | record asNestedArray ] ]) asSet equals: {
-			nil.
-			#( 1 #( 2 nil ) ) } asSet
+	self
+		assertCollection: (list asArray collect: [ :each | each first ifNotNil: [ :record | record asNestedArray ] ])
+		hasSameElements: {
+				nil.
+				#( 1 #( 2 nil ) ) }
 ]
 
 { #category : 'tests' }
@@ -124,11 +126,13 @@ length(l, n + 1) :- list(l), l = [_, t], length(t, n).
 longest(l) :- length(l, m), m = max n : { length(_, n) }.
 .decl doubled(l: List)
 doubled([2 * h, l]) :- list(l), l = [h, _], h > 1.'.
-	self assert: ((program relationNamed: 'length') asArray collect: [ :each | each second ]) asSet equals: #( 0 1 2 3 ) asSet.
+	self assertCollection: ((program relationNamed: 'length') asArray collect: [ :each | each second ]) hasSameElements: #( 0 1 2 3 ).
 	self assert: (program relationNamed: 'longest') asArray first first asNestedArray equals: #( 1 #( 2 #( 3 nil ) ) ).
-	self assert: ((program relationNamed: 'doubled') asArray collect: [ :each | each first asNestedArray ]) asSet equals: {
-			#( 4 #( 2 #( 3 nil ) ) ).
-			#( 6 #( 3 nil ) ) } asSet
+	self
+		assertCollection: ((program relationNamed: 'doubled') asArray collect: [ :each | each first asNestedArray ])
+		hasSameElements: {
+				#( 4 #( 2 #( 3 nil ) ) ).
+				#( 6 #( 3 nil ) ) }
 ]
 
 { #category : 'tests' }
@@ -184,7 +188,7 @@ DLRecordTest >> testQuestions [
 	| list |
 	list := self lists.
 	list addAll: #( #( #( 1 nil ) ) #( #( 2 nil ) ) #( nil ) ).
-	self assert: (program ask: 'list([x, nil])') asArray asSet equals: #( 1 2 ) asSet.
+	self assertCollection: (program ask: 'list([x, nil])') asArray hasSameElements: #( 1 2 ).
 	self assert: (program holds: 'list([2, nil])').
 	self assert: (list includes: #( #( 1 nil ) )).
 	self deny: (list includes: #( #( 3 nil ) ))

@@ -129,8 +129,8 @@ knows(1, 11). knows(1, 12). knows(2, 11). knows(3, 12). knows(3, 13).
 .decl pair(a: number, b: number) choice-domain a, b
 pair(a, b) :- knows(a, b).'.
 	pairs := (program relationNamed: 'pair') asArray.
-	self assert: (pairs collect: [ :each | each first ]) asSet size equals: pairs size.
-	self assert: (pairs collect: [ :each | each second ]) asSet size equals: pairs size.
+	self assert: (pairs collect: [ :each | each first ] as: Set) size equals: pairs size.
+	self assert: (pairs collect: [ :each | each second ] as: Set) size equals: pairs size.
 	(program relationNamed: 'knows') do: [ :each |
 		self assert: (pairs anySatisfy: [ :pair | pair first = each first or: [ pair second = each second ] ]) ]
 ]

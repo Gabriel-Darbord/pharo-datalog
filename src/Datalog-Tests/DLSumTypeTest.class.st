@@ -47,12 +47,12 @@ area(s, 3 * r * r) :- shape(s), s = $Circle(r).
 area($Box(w, h), w * h) :- shape($Box(w, h)).
 area($Nothing(), 0).'.
 	self
-		assert: ((program relationNamed: 'area') asArray collect: [ :each | each first printString -> each second ]) asSet
-		equals: {
+		assertCollection: ((program relationNamed: 'area') asArray collect: [ :each | each first printString -> each second ])
+		hasSameElements: {
 				('$Circle(3)' -> 27).
 				('$Box(2, 4)' -> 8).
 				('$Box(4, 2)' -> 8).
-				('$Nothing()' -> 0) } asSet
+				('$Nothing()' -> 0) }
 ]
 
 { #category : 'tests' }

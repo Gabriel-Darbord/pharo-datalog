@@ -104,7 +104,7 @@ pair(y, g) :- p(y), ' , body , '.'.
 				self fail: body ]
 				on: DLProgramError
 				do: [ :error |
-						self assert: (error problems collect: [ :each | each kind ]) asArray equals: #( ungrounded ).
+						self assert: (error problems collect: [ :each | each kind ] as: Array) equals: #( ungrounded ).
 						self assert: error problems first place line equals: 2.
 						self assert: (error messageText endsWith: 'Nothing inside the aggregate gives a value to y') ] ]
 ]

@@ -154,9 +154,8 @@ DLSubsumption >> reduceRound [
 
 { #category : 'evaluation' }
 DLSubsumption >> reduceWhole [
-	"Before the first round, all the facts are there at once."
+	"Take out what is dominated in the whole table. Its indexes know all the facts."
 
-	relation table catchUp.
 	wholePlans do: [ :each | each run ].
 	self removeDominated
 ]
@@ -189,7 +188,7 @@ DLSubsumption >> removalPlansOf: aClause [
 			          plan: aClause
 			          views: (self viewsOf: aClause lesser: relation growth all greater: (DLWholeView on: fresh))
 			          from: compared last).
-	((component ownPositionsIn: aClause) reject: [ :each | compared includes: each ]) do: [ :each |
+	(component ownPositionsIn: aClause) reject: [ :each | compared includes: each ] thenDo: [ :each |
 			| views read |
 			views := self viewsOf: aClause lesser: relation growth all greater: relation growth all.
 			read := component relationAt: each of: aClause.

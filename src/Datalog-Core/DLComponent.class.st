@@ -107,7 +107,7 @@ DLComponent >> evaluate [
 	program round number: 0.
 	relations do: [ :each | each beginAgain ].
 	basePlans do: [ :each | each run ].
-	subsumptions do: [ :each | each reduceWhole ].
+	self reduceBase.
 	self spread.
 	program round number: outer.
 	subsumptions do: [ :each | each relation compact ].
@@ -382,6 +382,15 @@ DLComponent >> putBack [
 			plans := derivationPlans at: relation.
 			relation change withdrawn do: [ :tuple |
 				(plans anySatisfy: [ :each | each runWith: tuple ]) ifTrue: [ relation table add: tuple ] ] ]
+]
+
+{ #category : 'computing' }
+DLComponent >> reduceBase [
+	"Before the first round, all the facts are there at once. The condition of a rule with `<=` can read any of my relations."
+
+	subsumptions ifEmpty: [ ^ self ].
+	relations do: [ :each | each table catchUp ].
+	subsumptions do: [ :each | each reduceWhole ]
 ]
 
 { #category : 'evaluation' }
