@@ -109,7 +109,6 @@ DLSouffleProgram >> compare [
 
 	self say: #same because: ''.
 	(directory / (directory basename , '.err')) exists ifFalse: [ ^ self say: #excluded because: 'no expected answer' ].
-	self hasCompressedFacts ifTrue: [ ^ self say: #excluded because: 'compressed file' ].
 	[
 		[
 			program := DLProgram new.
@@ -170,13 +169,13 @@ DLSouffleProgram >> compareAnswers [
 	program directives: #output do: [ :directive :relation |
 			directive isForTerminal ifFalse: [
 					| file |
-					file := directory / (directive fileNameFor: relation) basename.
+					file := self expectedFileFor: relation directive: directive.
 					names add: file basename.
 					file exists
 						ifFalse: [ self say: #different because: 'no file for ' , relation name ]
 						ifTrue: [ self compare: (self answerOf: relation) with: file directive: directive ] ] ].
 	directory files do: [ :each |
-			((#( 'csv' 'json' ) includes: each extension) and: [ (names includes: each basename) not ]) ifTrue: [
+			((#( 'csv' 'json' 'expected' ) includes: each extension) and: [ (names includes: each basename) not ]) ifTrue: [
 				self say: #different because: 'no relation for ' , each basename ] ].
 	self compareTerminal
 ]
@@ -238,6 +237,17 @@ DLSouffleProgram >> directory [
 	^ directory
 ]
 
+{ #category : 'private' }
+DLSouffleProgram >> expectedFileFor: aRelation directive: aDirective [
+	"For a compressed file, the tests of Souffle keep the lines themselves, sorted."
+
+	| name |
+	name := (aDirective fileNameFor: aRelation) basename.
+	^ directory / (aDirective isCompressed
+		   ifTrue: [ name , '.sorted.expected' ]
+		   ifFalse: [ name ])
+]
+
 { #category : 'comparing' }
 DLSouffleProgram >> expectedFileProblem [
 	"An association between a relation and a line, nil for the whole file. `write` for a file that cannot be written, and nil when all the files are good."
@@ -275,16 +285,6 @@ DLSouffleProgram >> factsIn: aFile for: aRelation directive: aDirective [
 	relation removeAll: (Array streamContents: [ :stream | relation givenDo: [ :each | stream nextPut: each ] ]).
 	aFile readStreamDo: [ :stream | (DLFactFile for: relation directive: aDirective) readFrom: stream ].
 	^ Array streamContents: [ :stream | relation givenDo: [ :each | stream nextPut: each ] ]
-]
-
-{ #category : 'testing' }
-DLSouffleProgram >> hasCompressedFacts [
-	"Souffle opens a compressed file without being told."
-
-	| facts |
-	facts := directory / 'facts'.
-	^ facts exists and: [
-		  facts files anySatisfy: [ :each | (each binaryReadStreamDo: [ :stream | (stream next: 2) asByteArray ]) = #[ 16r1F 16r8B ] ] ]
 ]
 
 { #category : 'comparing' }

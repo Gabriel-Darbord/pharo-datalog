@@ -453,7 +453,7 @@ DLProgram >> readFactsOf: aRelation directive: aDirective from: aDirectory [
 	| file |
 	file := aDirectory asFileReference resolve: (aDirective fileNameFor: aRelation).
 	file exists ifFalse: [ (DLFileError relationNamed: aRelation name line: nil) signal: 'There is no file ' , file pathString ].
-	[ file readStreamDo: [ :stream | (DLFactFile for: aRelation directive: aDirective) readFrom: stream ] ]
+	[ (DLFactFile for: aRelation directive: aDirective) readFile: file ]
 		on: ZnCharacterEncodingError
 		do: [ (DLFileError relationNamed: aRelation name line: nil) signal: file pathString , ' is not a text in UTF-8' ]
 ]
@@ -681,7 +681,7 @@ DLProgram >> writeAnswersOn: aStream [
 
 { #category : 'files' }
 DLProgram >> writeAnswersTo: aDirectory [
-	"Write the file of each `.output`: `<relation>.csv`, or `<relation>.json` when it is in JSON, unless its `filename` says otherwise."
+	"Write the file of each `.output`: `<relation>.csv`, or `<relation>.json` when it is in JSON, unless its `filename` says otherwise. With `compress=true`, it is `<relation>.csv.gz`."
 
 	self directives: #output do: [ :directive :relation |
 			directive isForTerminal ifFalse: [
@@ -689,6 +689,5 @@ DLProgram >> writeAnswersTo: aDirectory [
 					file := aDirectory asFileReference resolve: (directive fileNameFor: relation).
 					file parent exists ifFalse: [
 						(DLFileError relationNamed: relation name line: nil) signal: 'There is no directory ' , file parent pathString ].
-					file ensureDelete.
-					file writeStreamDo: [ :stream | (DLFactFile for: relation directive: directive) writeOn: stream ] ] ]
+					(DLFactFile for: relation directive: directive) writeFile: file ] ]
 ]

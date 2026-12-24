@@ -1,0 +1,17 @@
+</tmp/virtual.O0.bc>:@_ZTV5Llama	*global_alloc@_ZTV5Llama
+</tmp/virtual.O0.bc>:@_ZTVN10__cxxabiv120__si_class_type_infoE	*global_alloc@_ZTVN10__cxxabiv120__si_class_type_infoE
+</tmp/virtual.O0.bc>:@_ZTS5Llama	*global_alloc@_ZTS5Llama
+</tmp/virtual.O0.bc>:@_ZTVN10__cxxabiv117__class_type_infoE	*global_alloc@_ZTVN10__cxxabiv117__class_type_infoE
+</tmp/virtual.O0.bc>:@_ZTS6Animal	*global_alloc@_ZTS6Animal
+</tmp/virtual.O0.bc>:@_ZTI6Animal	*global_alloc@_ZTI6Animal
+</tmp/virtual.O0.bc>:@_ZTI5Llama	*global_alloc@_ZTI5Llama
+</tmp/virtual.O0.bc>:@_ZTV6Animal	*global_alloc@_ZTV6Animal
+</tmp/virtual.O0.bc>:@.str	*global_alloc@.str
+</tmp/virtual.O0.bc>:@_ZTV3Dog	*global_alloc@_ZTV3Dog
+</tmp/virtual.O0.bc>:@_ZTS3Dog	*global_alloc@_ZTS3Dog
+</tmp/virtual.O0.bc>:@_ZTI3Dog	*global_alloc@_ZTI3Dog
+</tmp/virtual.O0.bc>:@.str.1	*global_alloc@.str.1
+</tmp/virtual.O0.bc>:@_ZTV6Poodle	*global_alloc@_ZTV6Poodle
+</tmp/virtual.O0.bc>:@_ZTS6Poodle	*global_alloc@_ZTS6Poodle
+</tmp/virtual.O0.bc>:@_ZTI6Poodle	*global_alloc@_ZTI6Poodle
+</tmp/virtual.O0.bc>:@.str.2	*global_alloc@.str.2

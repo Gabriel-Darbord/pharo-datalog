@@ -1,0 +1,42 @@
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:4
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:6
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:7
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:main:4
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:main:8
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:main:10
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:main:12
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:_ZN5LlamaC2Ev:2
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:_ZN6PoodleC2Ev:2
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[</tmp/virtual.O0.bc>:main:11, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZN3DogC2Ev:2
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[</tmp/virtual.O0.bc>:main:29, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:2
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZNK5Llama3eatEv:2
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZNK3Dog3eatEv:2
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZNK6Poodle3eatEv:2
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[</tmp/virtual.O0.bc>:_ZN5LlamaC2Ev:5, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZN6AnimalC2Ev:2
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[</tmp/virtual.O0.bc>:_ZN6PoodleC2Ev:5, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZN3DogC2Ev:2
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[</tmp/virtual.O0.bc>:_ZN3DogC2Ev:5, [</tmp/virtual.O0.bc>:main:11, nil]]	</tmp/virtual.O0.bc>:_ZN6AnimalC2Ev:2
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:8, [</tmp/virtual.O0.bc>:main:29, nil]]	</tmp/virtual.O0.bc>:_ZNK3Dog3eatEv:2
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:8, [</tmp/virtual.O0.bc>:main:29, nil]]	</tmp/virtual.O0.bc>:_ZNK6Poodle3eatEv:2
+nil	</tmp/virtual.O0.bc>:llvm.dbg.declare	[</tmp/virtual.O0.bc>:_ZN3DogC2Ev:5, [</tmp/virtual.O0.bc>:_ZN6PoodleC2Ev:5, nil]]	</tmp/virtual.O0.bc>:_ZN6AnimalC2Ev:2
+[<<main-context>>, nil]	</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:main:27
+[<<main-context>>, nil]	</tmp/virtual.O0.bc>:_ZN5LlamaC2Ev	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:main:9
+[<<main-context>>, nil]	</tmp/virtual.O0.bc>:_ZN6PoodleC2Ev	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:main:13
+[<<main-context>>, nil]	</tmp/virtual.O0.bc>:malloc	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:main:5
+[</tmp/virtual.O0.bc>:main:11, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZN3DogC2Ev	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:main:11
+[</tmp/virtual.O0.bc>:main:29, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:main:29
+[</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZNK5Llama3eatEv	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23
+[</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZNK3Dog3eatEv	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23
+[</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZNK6Poodle3eatEv	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23
+[</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:__cxa_pure_virtual	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23
+[</tmp/virtual.O0.bc>:_ZN5LlamaC2Ev:5, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZN6AnimalC2Ev	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:_ZN5LlamaC2Ev:5
+[</tmp/virtual.O0.bc>:_ZN6PoodleC2Ev:5, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZN3DogC2Ev	[<<main-context>>, nil]	</tmp/virtual.O0.bc>:_ZN6PoodleC2Ev:5
+[</tmp/virtual.O0.bc>:_ZN3DogC2Ev:5, [</tmp/virtual.O0.bc>:main:11, nil]]	</tmp/virtual.O0.bc>:_ZN6AnimalC2Ev	[</tmp/virtual.O0.bc>:main:11, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZN3DogC2Ev:5
+[</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:8, [</tmp/virtual.O0.bc>:main:29, nil]]	</tmp/virtual.O0.bc>:_ZNK3Dog3eatEv	[</tmp/virtual.O0.bc>:main:29, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:8
+[</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:8, [</tmp/virtual.O0.bc>:main:29, nil]]	</tmp/virtual.O0.bc>:_ZNK6Poodle3eatEv	[</tmp/virtual.O0.bc>:main:29, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:8
+[</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:8, [</tmp/virtual.O0.bc>:main:29, nil]]	</tmp/virtual.O0.bc>:__cxa_pure_virtual	[</tmp/virtual.O0.bc>:main:29, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:8
+[</tmp/virtual.O0.bc>:_ZN3DogC2Ev:5, [</tmp/virtual.O0.bc>:_ZN6PoodleC2Ev:5, nil]]	</tmp/virtual.O0.bc>:_ZN6AnimalC2Ev	[</tmp/virtual.O0.bc>:_ZN6PoodleC2Ev:5, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZN3DogC2Ev:5
+[</tmp/virtual.O0.bc>:_ZNK6Poodle3eatEv:4, [</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:8, nil]]	</tmp/virtual.O0.bc>:puts	[</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:8, [</tmp/virtual.O0.bc>:main:29, nil]]	</tmp/virtual.O0.bc>:_ZNK6Poodle3eatEv:4
+[</tmp/virtual.O0.bc>:_ZNK3Dog3eatEv:4, [</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:8, nil]]	</tmp/virtual.O0.bc>:puts	[</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:8, [</tmp/virtual.O0.bc>:main:29, nil]]	</tmp/virtual.O0.bc>:_ZNK3Dog3eatEv:4
+[</tmp/virtual.O0.bc>:_ZNK5Llama3eatEv:4, [</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, nil]]	</tmp/virtual.O0.bc>:puts	[</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZNK5Llama3eatEv:4
+[</tmp/virtual.O0.bc>:_ZNK3Dog3eatEv:4, [</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, nil]]	</tmp/virtual.O0.bc>:puts	[</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZNK3Dog3eatEv:4
+[</tmp/virtual.O0.bc>:_ZNK6Poodle3eatEv:4, [</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, nil]]	</tmp/virtual.O0.bc>:puts	[</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, [<<main-context>>, nil]]	</tmp/virtual.O0.bc>:_ZNK6Poodle3eatEv:4

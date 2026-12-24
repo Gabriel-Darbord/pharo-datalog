@@ -82,7 +82,7 @@ DLSourceReaderTest >> testAMacroOfOneName [
 p(HOMER). "HOMER" // HOMER
 #undef HOMER
 HOMER')
-		equals: 'p ( [ ''Homer'' , 742 ] ) . ''HOMER'' HOMER'
+		equals: 'p ( [ "Homer" , 742 ] ) . "HOMER" HOMER'
 ]
 
 { #category : 'tests - macros' }
@@ -321,11 +321,13 @@ DLSourceReaderTest >> testRefusedMacros [
 		('#define F(a, a) 1' -> #( syntax 'line 1, column 9: The parameters of the macro F are not a list of names' )).
 		('#define F(a' -> #( syntax 'line 1, column 9: The parameters of the macro F are not a list of names' )).
 		('#define F( 1' -> #( syntax 'line 1, column 9: The parameters of the macro F are not a list of names' )).
-		('#define F(a, ...) 1' -> #( unsupported 'line 1, column 9: Not supported here: `...` in a macro' )).
-		('#define F(a) #a' -> #( unsupported 'line 1, column 9: Not supported here: `#` in a macro' )).
+		('#define F(..., a) 1' -> #( syntax 'line 1, column 9: The parameters of the macro F are not a list of names' )).
+		('#define F(a) #b' -> #( syntax 'line 1, column 9: `#` in the macro F needs one of its parameters' )).
 		('#define F(a) a ##' -> #( syntax 'line 1, column 9: `##` needs a word on each side' )).
 		('#define F(a) a
 F(1, 2)' -> #( syntax 'line 2, column 1: The macro F needs 1 arguments' )).
+		('#define F(a, b, ...) a
+F(1)' -> #( syntax 'line 2, column 1: The macro F needs at least 2 arguments' )).
 		('#define F(a) a
 F(1' -> #( syntax 'line 2, column 1: The arguments of the macro F have no end' )).
 		('#define F(a) a##+
@@ -333,6 +335,26 @@ F(1)' -> #( syntax 'line 2, column 1: `##` in the macro F joins 1 and +, which i
 		('#unknown' -> #( syntax 'line 1, column 1: Unknown line `#unknown`' )).
 		('#error no luck' -> #( preprocessor 'line 1, column 1: `#error` stops the program: no luck' )) } do: [ :each |
 		self should: each key refuse: each value first saying: each value last ]
+]
+
+{ #category : 'tests - macros' }
+DLSourceReaderTest >> testTextOfAnArgument [
+	"The expected texts come from Souffle 2.5."
+
+	program addString: '#define TEXT(x) #x
+#define VALUE(x) TEXT(x)
+#define JOIN(a, b) a ## _ ## b
+#define INSIDE(x) TEXT(  a   x b(x)  )
+.decl a(i: number, s: symbol)
+a(1, TEXT(  a   "b\n\"c"  + 1.5 )).
+a(2, VALUE(JOIN(a, b).csv.gz)).
+a(3, TEXT()).
+a(4, INSIDE(q)).
+a(5, VALUE(INSIDE(q))).
+a(6, TEXT(VALUE(1))).'.
+	self
+		assert: 'a'
+		gives: #( #( 1 'a "b\n\"c" + 1.5' ) #( 2 'a_b.csv.gz' ) #( 3 '' ) #( 4 'a q b(q)' ) #( 5 '"a q b(q)"' ) #( 6 'VALUE(1)' ) )
 ]
 
 { #category : 'tests - macros' }
@@ -354,6 +376,24 @@ DLSourceReaderTest >> testTheMacrosCannotFillTheMemory [
 						        lf ].
 			        stream nextPutAll: 'M40' ].
 	self should: text refuse: #preprocessor saying: 'line 42, column 1: The macros give more than 1000000 words'
+]
+
+{ #category : 'tests - macros' }
+DLSourceReaderTest >> testTheRestOfTheArguments [
+	"The expected texts come from Souffle 2.5."
+
+	program addString: '#define ALL(...) #__VA_ARGS__
+#define VALUES(...) ALL(__VA_ARGS__)
+#define THIRD(a, b, c, ...) c
+#define JOIN(a, b) a ## _ ## b
+#define FACT(i, ...) a(i, ALL(__VA_ARGS__)).
+.decl a(i: number, s: symbol)
+a(1, ALL(a,b , c)).
+a(THIRD(1, 3, 2), ALL()).
+FACT(3, 1, "x,y", (2, 3))
+a(4, VALUES(JOIN(x, y) JOIN(z,t), JOIN(u,2) )).
+FACT(5)'.
+	self assert: 'a' gives: #( #( 1 'a,b , c' ) #( 2 '' ) #( 3 '1, "x,y", (2, 3)' ) #( 4 'x_y z_t, u_2' ) #( 5 '' ) )
 ]
 
 { #category : 'tests - conditions' }
@@ -398,5 +438,5 @@ __LINE__ __FILE__'.
 	self
 		assert: (self read: '__LINE__ RAM_DOMAIN_SIZE
 #include "one.dl"')
-		equals: '1 32 2 ''one.dl'''
+		equals: '1 32 2 "one.dl"'
 ]

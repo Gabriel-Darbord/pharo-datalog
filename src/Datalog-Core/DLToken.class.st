@@ -7,9 +7,10 @@ My kind is one of
 - #directive, for `.decl` and the other words that begin with a point
 - #symbol, for the rest: operators, and parentheses
 - #preprocessor, for a line that begins with `#`, with the word after it
+- #quoted, for a parameter after `#` in a macro, with the name of the parameter
 - #end, after the last word, or after the last one of a line
 
-A number also keeps its text, because `##` in a macro joins texts. A word that comes from a macro knows in #hidden the macros that must leave it as it is: so a macro that contains its own name has an end.
+A number and a string also keep their text, because `#` and `##` in a macro work with texts. I also know whether a blank comes before me, which `#` shows. A word that comes from a macro knows in #hidden the macros that must leave it as it is: so a macro that contains its own name has an end.
 "
 Class {
 	#name : 'DLToken',
@@ -19,7 +20,8 @@ Class {
 		'value',
 		'place',
 		'text',
-		'hidden'
+		'hidden',
+		'isSpaced'
 	],
 	#category : 'Datalog-Core-Text',
 	#package : 'Datalog-Core',
@@ -89,6 +91,25 @@ DLToken >> isPreprocessor [
 	^ kind = #preprocessor
 ]
 
+{ #category : 'testing' }
+DLToken >> isQuoted [
+
+	^ kind = #quoted
+]
+
+{ #category : 'accessing' }
+DLToken >> isSpaced [
+	"Is there a blank before me?"
+
+	^ isSpaced == true
+]
+
+{ #category : 'accessing' }
+DLToken >> isSpaced: aBoolean [
+
+	isSpaced := aBoolean
+]
+
 { #category : 'accessing' }
 DLToken >> kind [
 
@@ -109,6 +130,15 @@ DLToken >> printOn: aStream [
 	aStream nextPutAll: value asString
 ]
 
+{ #category : 'testing' }
+DLToken >> quoted [
+	"Answer the same word, as it is after a `#` in a macro."
+
+	^ (self class kind: #quoted value: value place: place)
+		  isSpaced: isSpaced;
+		  yourself
+]
+
 { #category : 'initialization' }
 DLToken >> setKind: aSymbol value: anObject place: aPlace [
 
@@ -126,11 +156,17 @@ DLToken >> setPlace: aPlace hidden: someNamesOrNil [
 
 { #category : 'accessing' }
 DLToken >> text [
-	"How I am written, for `##` in a macro."
+	"How I am written, for `#` and `##` in a macro."
 
 	kind = #directive ifTrue: [ ^ '.' , value ].
-	kind = #string ifTrue: [ ^ value printString ].
-	^ text ifNil: [ value asString ]
+	text ifNotNil: [ ^ text ].
+	kind = #string ifFalse: [ ^ value asString ].
+	^ String streamContents: [ :stream |
+			  stream nextPut: $".
+			  value do: [ :each |
+					  ('"\' includes: each) ifTrue: [ stream nextPut: $\ ].
+					  stream nextPut: each ].
+			  stream nextPut: $" ]
 ]
 
 { #category : 'accessing' }

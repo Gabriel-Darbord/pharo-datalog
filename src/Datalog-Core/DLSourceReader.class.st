@@ -110,9 +110,9 @@ DLSourceReader >> define: aToken [
 	name isIdentifier ifFalse: [ self refuse: '`#define` needs a name' kind: #syntax at: aToken ].
 	hasParameters := scanner peek = $(.
 	words := scanner restOfLine.
-	hasParameters ifTrue: [ parameters := self takeParametersFrom: words at: name ].
-	(words anySatisfy: [ :each | each is: '#' ]) ifTrue: [
-		self refuse: 'Not supported here: `#` in a macro' kind: #unsupported at: name ].
+	hasParameters ifTrue: [
+			parameters := self takeParametersFrom: words at: name.
+			words := self quoteParameters: parameters in: words at: name ].
 	(words isNotEmpty and: [ (words first is: '##') or: [ words last is: '##' ] ]) ifTrue: [
 		self refuse: '`##` needs a word on each side' kind: #syntax at: name ].
 	macros define: (DLMacro named: name value parameters: parameters body: words asArray)
@@ -236,6 +236,28 @@ DLSourceReader >> preprocess: aToken [
 ]
 
 { #category : 'private' }
+DLSourceReader >> quoteParameters: someNames in: someTokens at: aToken [
+	"Put each `#` and the parameter after it together, in one word."
+
+	| words |
+	words := OrderedCollection new.
+	[ someTokens isEmpty ] whileFalse: [
+			| token |
+			token := someTokens removeFirst.
+			(token is: '#') ifTrue: [
+					| isSpaced |
+					isSpaced := token isSpaced.
+					token := someTokens ifEmpty: [ token ] ifNotEmpty: [ someTokens removeFirst ].
+					(someNames includes: token value) ifFalse: [
+						self refuse: '`#` in the macro ' , aToken value , ' needs one of its parameters' kind: #syntax at: aToken ].
+					token := token quoted
+						         isSpaced: isSpaced;
+						         yourself ].
+			words add: token ].
+	^ words
+]
+
+{ #category : 'private' }
 DLSourceReader >> refuse: aString kind: aSymbol at: aToken [
 
 	DLProgramError refuse: aString kind: aSymbol at: aToken place
@@ -323,8 +345,9 @@ DLSourceReader >> stopAt: aToken [
 	self refuse: '`#error` stops the program: ' , sources last scanner takeRestOfLine trimBoth kind: #preprocessor at: aToken
 ]
 
-{ #category : 'preprocessor' }
+{ #category : 'private' }
 DLSourceReader >> takeParametersFrom: someTokens at: aToken [
+	"The names between the parentheses. `...` can come last, and has a name of its own."
 
 	| names |
 	names := OrderedCollection new.
@@ -334,15 +357,26 @@ DLSourceReader >> takeParametersFrom: someTokens at: aToken [
 			^ names ].
 	[
 		| name separator |
+		(self takeRestFrom: someTokens) ifTrue: [
+				names add: DLMacro nameOfRest.
+				^ names ].
 		name := someTokens ifEmpty: [ nil ] ifNotEmpty: [ someTokens removeFirst ].
 		separator := someTokens ifEmpty: [ nil ] ifNotEmpty: [ someTokens removeFirst ].
-		(name isNotNil and: [ name is: '.' ]) ifTrue: [
-			self refuse: 'Not supported here: `...` in a macro' kind: #unsupported at: aToken ].
 		separator isNil ifTrue: [ self refuseParametersOf: aToken ].
 		(name isIdentifier and: [ (names includes: name value) not ]) ifFalse: [ self refuseParametersOf: aToken ].
 		names add: name value.
 		(separator is: ')') ifTrue: [ ^ names ].
 		(separator is: ',') ifFalse: [ self refuseParametersOf: aToken ] ] repeat
+]
+
+{ #category : 'private' }
+DLSourceReader >> takeRestFrom: someTokens [
+	"Answer whether the parameters end here with `...`."
+
+	(someTokens size >= 4 and: [ ((someTokens first: 4) collect: [ :each | each value ] as: Array) = #( '.' '.' '.' ')' ) ])
+		ifFalse: [ ^ false ].
+	someTokens removeFirst: 4.
+	^ true
 ]
 
 { #category : 'reading' }

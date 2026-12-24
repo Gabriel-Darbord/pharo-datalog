@@ -185,17 +185,13 @@ DLScanner >> looksAt: aString [
 { #category : 'accessing' }
 DLScanner >> next [
 
-	| place character |
+	| start isSpaced |
+	start := position.
 	self skipBlanks.
-	place := self place.
-	character := self peek ifNil: [ ^ DLToken kind: #end value: nil place: place ].
-	(mode isNotNil and: [ self isEndOfLine: character ]) ifTrue: [ ^ DLToken kind: #end value: nil place: place ].
-	character = $" ifTrue: [ ^ DLToken kind: #string value: self string place: place ].
-	character isDigit ifTrue: [ ^ self numberAt: place ].
-	(self isLetter: character) ifTrue: [ ^ self wordAt: place ].
-	(mode isNil and: [ self isAtHash ]) ifTrue: [ ^ self preprocessorAt: place ].
-	character = $. ifTrue: [ self directive ifNotNil: [ :name | ^ DLToken kind: #directive value: name place: place ] ].
-	^ DLToken kind: #symbol value: (self symbolAt: place) place: place
+	isSpaced := position > start.
+	^ (self tokenAt: self place)
+		  isSpaced: isSpaced;
+		  yourself
 ]
 
 { #category : 'lines of the preprocessor' }
@@ -412,6 +408,24 @@ DLScanner >> takeWhile: aBlock [
 	start := position.
 	[ self peek isNotNil and: [ aBlock value: self peek ] ] whileTrue: [ self advance ].
 	^ text copyFrom: start to: position - 1
+]
+
+{ #category : 'private' }
+DLScanner >> tokenAt: aPlace [
+
+	| character start |
+	character := self peek ifNil: [ ^ DLToken kind: #end value: nil place: aPlace ].
+	(mode isNotNil and: [ self isEndOfLine: character ]) ifTrue: [ ^ DLToken kind: #end value: nil place: aPlace ].
+	character = $" ifTrue: [
+			start := position.
+			^ (DLToken kind: #string value: self string place: aPlace)
+				  text: (text copyFrom: start to: position - 1);
+				  yourself ].
+	character isDigit ifTrue: [ ^ self numberAt: aPlace ].
+	(self isLetter: character) ifTrue: [ ^ self wordAt: aPlace ].
+	(mode isNil and: [ self isAtHash ]) ifTrue: [ ^ self preprocessorAt: aPlace ].
+	character = $. ifTrue: [ self directive ifNotNil: [ :name | ^ DLToken kind: #directive value: name place: aPlace ] ].
+	^ DLToken kind: #symbol value: (self symbolAt: aPlace) place: aPlace
 ]
 
 { #category : 'accessing' }

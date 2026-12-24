@@ -19,7 +19,8 @@ Class {
 		'relation',
 		'delimiter',
 		'headers',
-		'patterns'
+		'patterns',
+		'isCompressed'
 	],
 	#category : 'Datalog-Core-Files',
 	#package : 'Datalog-Core',
@@ -34,7 +35,7 @@ DLFactFile class >> for: aRelation [
 
 { #category : 'instance creation' }
 DLFactFile class >> for: aRelation directive: aDirective [
-	"The parameters are those of Souffle: `delimiter` and `headers`, or `format` for a file in JSON."
+	"The parameters are those of Souffle: `delimiter`, `headers` and `compress`, or `format` for a file in JSON."
 
 	aDirective isJson ifTrue: [
 			^ (DLJsonFile for: aRelation)
@@ -43,6 +44,7 @@ DLFactFile class >> for: aRelation directive: aDirective [
 	^ (self for: aRelation)
 		  delimiter: (aDirective parameterAt: 'delimiter' ifAbsent: [ String tab ]);
 		  headers: (aDirective parameterAt: 'headers' ifAbsent: [ 'false' ]) asString = 'true';
+		  isCompressed: aDirective isCompressed;
 		  yourself
 ]
 
@@ -71,6 +73,13 @@ DLFactFile >> headers: aBoolean [
 	headers := aBoolean
 ]
 
+{ #category : 'initialization' }
+DLFactFile >> isCompressed: aBoolean [
+	"Do I write in the form of gzip?"
+
+	isCompressed := aBoolean
+]
+
 { #category : 'testing' }
 DLFactFile >> isRecord: aKindOrNil [
 
@@ -85,6 +94,17 @@ DLFactFile >> patternFor: aKind [
 			  (aKind = #float
 				   ifTrue: [ '[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?|[+-]?([iI][nN][fF]([iI][nN][iI][tT][yY])?|[nN][aA][nN])' ]
 				   ifFalse: [ '[+-]?(0x[0-9a-fA-F]+|0b[01]+|[0-9]+)' ]) asRegex ]
+]
+
+{ #category : 'reading' }
+DLFactFile >> readFile: aFile [
+	"As Souffle, I see by its first bytes that a file is compressed with gzip."
+
+	| isCompressed bytes |
+	isCompressed := (aFile binaryReadStreamDo: [ :stream | (stream next: 2) asByteArray ]) = #[ 16r1F 16r8B ].
+	isCompressed ifFalse: [ ^ aFile readStreamDo: [ :stream | self readFrom: stream ] ].
+	bytes := aFile binaryReadStreamDo: [ :stream | stream upToEnd ].
+	self readFrom: (self unpack: bytes from: aFile) utf8Decoded readStream
 ]
 
 { #category : 'reading' }
@@ -120,6 +140,7 @@ DLFactFile >> setRelation: aRelation [
 	relation := aRelation.
 	delimiter := String tab.
 	headers := false.
+	isCompressed := false.
 	patterns := Dictionary new
 ]
 
@@ -155,6 +176,15 @@ DLFactFile >> textOf: aValue [
 		  ifFalse: [ aValue asString ]
 ]
 
+{ #category : 'private' }
+DLFactFile >> unpack: someBytes from: aFile [
+	"The stream of Pharo has no error of its own for bytes that are not what they say."
+
+	^ [ (GZipReadStream on: someBytes) upToEnd asByteArray ]
+		  on: Error
+		  do: [ (DLFileError relationNamed: relation name line: nil) signal: aFile pathString , ' cannot be unpacked' ]
+]
+
 { #category : 'reading' }
 DLFactFile >> valueOf: aString kind: aKindOrNil ifNot: aBlock [
 	"The whole text must be the number, or the record."
@@ -186,6 +216,17 @@ DLFactFile >> write: aRecord on: aStream between: aCharacter and: anotherCharact
 			each > 1 ifTrue: [ aStream nextPutAll: ', ' ].
 			self writeValue: (aRecord at: each) on: aStream ].
 	aStream nextPut: anotherCharacter
+]
+
+{ #category : 'writing' }
+DLFactFile >> writeFile: aFile [
+
+	aFile ensureDelete.
+	isCompressed ifFalse: [ ^ aFile writeStreamDo: [ :stream | self writeOn: stream ] ].
+	aFile binaryWriteStreamDo: [ :stream |
+			(GZipWriteStream on: stream)
+				nextPutAll: (String streamContents: [ :text | self writeOn: text ]) utf8Encoded;
+				close ]
 ]
 
 { #category : 'writing' }

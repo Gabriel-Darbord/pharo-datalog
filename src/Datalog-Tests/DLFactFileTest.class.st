@@ -56,6 +56,34 @@ DLFactFileTest >> testCommaInARecordEndsNothing [
 ]
 
 { #category : 'tests' }
+DLFactFileTest >> testCompressedFiles [
+
+	program addString: '.decl a(x: number, s: symbol)
+.output a(compress=true)
+a(1, "one").
+a(2, "' , (String with: (Character value: 233)) , '").'.
+	program writeAnswersTo: directory.
+	self assert: (directory / 'a.csv.gz' binaryReadStreamDo: [ :stream | (stream next: 2) asByteArray ]) equals: #[ 16r1F 16r8B ].
+	program := DLProgram fromString: '.decl b(x: number, s: symbol)
+.input b(filename="a.csv.gz")'.
+	program readFactsFrom: directory.
+	self assert: 'b' gives: {
+			#( 1 'one' ).
+			{
+				2.
+				(String with: (Character value: 233)) } }
+]
+
+{ #category : 'tests' }
+DLFactFileTest >> testDamagedCompressedFile [
+
+	directory / 'a.facts' binaryWriteStreamDo: [ :stream | stream nextPutAll: #[ 16r1F 16r8B 1 2 3 ] ].
+	program addString: '.decl a(x: number)
+.input a'.
+	self should: [ program readFactsFrom: directory ] raise: DLFileError
+]
+
+{ #category : 'tests' }
 DLFactFileTest >> testDelimiterAndHeaders [
 
 	self file: 'a.txt' with: 'x,y

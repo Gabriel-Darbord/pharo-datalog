@@ -1,0 +1,44 @@
+nil	*global_alloc@_ZTV5Llama[0].?/0[2]	8
+nil	*global_alloc@_ZTV6Animal[0].?/0[2]	8
+nil	*global_alloc@_ZTV3Dog[0].?/0[2]	8
+nil	*global_alloc@_ZTV6Poodle[0].?/0[2]	8
+[<<main-context>>, nil]	*heap_alloc@main[i8* %call]	24
+[<<main-context>>, nil]	*stack_alloc@main[%class.Animal*** %animals]	8
+[<<main-context>>, nil]	*stack_alloc@main[%class.Llama* %llama]	8
+[<<main-context>>, nil]	*stack_alloc@main[%class.Dog* %dog]	8
+[<<main-context>>, nil]	*stack_alloc@main[%class.Poodle* %poodle]	8
+[<<main-context>>, nil]	*heap_alloc@main[i8* %call][*]	1
+[<<main-context>>, nil]	*stack_alloc@_Z13everyone_eatsPP6Animalj[%class.Animal*** %animals.addr]	8
+[<<main-context>>, nil]	*stack_alloc@_Z13everyone_eatsPP6Animalj[i32* %len.addr]	4
+[<<main-context>>, nil]	*stack_alloc@_Z13everyone_eatsPP6Animalj[i32* %i]	4
+[<<main-context>>, nil]	*stack_alloc@_ZN5LlamaC2Ev[%class.Llama** %this.addr]	8
+[<<main-context>>, nil]	*stack_alloc@_ZN6PoodleC2Ev[%class.Poodle** %this.addr]	8
+[<<main-context>>, nil]	*heap_alloc@main[i8* %call][0]	1
+[<<main-context>>, nil]	*heap_alloc@main[i8* %call][8]	1
+[<<main-context>>, nil]	*heap_alloc@main[i8* %call][16]	1
+[<<main-context>>, nil]	*stack_alloc@main[%class.Llama* %llama][0]	8
+[<<main-context>>, nil]	*stack_alloc@main[%class.Dog* %dog][0]	8
+[<<main-context>>, nil]	*stack_alloc@main[%class.Poodle* %poodle][0]	8
+[<<main-context>>, nil]	*typed_heap_alloc@main[%class.Animal** %call]	24
+[<<main-context>>, nil]	*stack_alloc@main[%class.Llama* %llama][0].?/0	8
+[<<main-context>>, nil]	*stack_alloc@main[%class.Dog* %dog][0].?/0	8
+[<<main-context>>, nil]	*stack_alloc@main[%class.Poodle* %poodle][0].?/0	8
+[<<main-context>>, nil]	*stack_alloc@main[%class.Llama* %llama][0].?/0.?/0	8
+[<<main-context>>, nil]	*stack_alloc@main[%class.Dog* %dog][0].?/0.?/0	8
+[<<main-context>>, nil]	*stack_alloc@main[%class.Poodle* %poodle][0].?/0.?/0	8
+[<<main-context>>, nil]	*typed_heap_alloc@main[%class.Animal** %call][*]	8
+[<<main-context>>, nil]	*typed_heap_alloc@main[%class.Animal** %call][0]	8
+[<<main-context>>, nil]	*typed_heap_alloc@main[%class.Animal** %call][1]	8
+[<<main-context>>, nil]	*typed_heap_alloc@main[%class.Animal** %call][2]	8
+[<<main-context>>, nil]	*stack_alloc@main[%class.Poodle* %poodle][0].?/0.?/0.?/0	8
+[</tmp/virtual.O0.bc>:main:11, [<<main-context>>, nil]]	*stack_alloc@_ZN3DogC2Ev[%class.Dog** %this.addr]	8
+[</tmp/virtual.O0.bc>:main:29, [<<main-context>>, nil]]	*stack_alloc@_Z12someone_eatsR6Animal[%class.Animal** %animal.addr]	8
+[</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, [<<main-context>>, nil]]	*stack_alloc@_ZNK6Poodle3eatEv[%class.Poodle** %this.addr]	8
+[</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, [<<main-context>>, nil]]	*stack_alloc@_ZNK3Dog3eatEv[%class.Dog** %this.addr]	8
+[</tmp/virtual.O0.bc>:_Z13everyone_eatsPP6Animalj:23, [<<main-context>>, nil]]	*stack_alloc@_ZNK5Llama3eatEv[%class.Llama** %this.addr]	8
+[</tmp/virtual.O0.bc>:_ZN5LlamaC2Ev:5, [<<main-context>>, nil]]	*stack_alloc@_ZN6AnimalC2Ev[%class.Animal** %this.addr]	8
+[</tmp/virtual.O0.bc>:_ZN6PoodleC2Ev:5, [<<main-context>>, nil]]	*stack_alloc@_ZN3DogC2Ev[%class.Dog** %this.addr]	8
+[</tmp/virtual.O0.bc>:_ZN3DogC2Ev:5, [</tmp/virtual.O0.bc>:main:11, nil]]	*stack_alloc@_ZN6AnimalC2Ev[%class.Animal** %this.addr]	8
+[</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:8, [</tmp/virtual.O0.bc>:main:29, nil]]	*stack_alloc@_ZNK6Poodle3eatEv[%class.Poodle** %this.addr]	8
+[</tmp/virtual.O0.bc>:_Z12someone_eatsR6Animal:8, [</tmp/virtual.O0.bc>:main:29, nil]]	*stack_alloc@_ZNK3Dog3eatEv[%class.Dog** %this.addr]	8
+[</tmp/virtual.O0.bc>:_ZN3DogC2Ev:5, [</tmp/virtual.O0.bc>:_ZN6PoodleC2Ev:5, nil]]	*stack_alloc@_ZN6AnimalC2Ev[%class.Animal** %this.addr]	8

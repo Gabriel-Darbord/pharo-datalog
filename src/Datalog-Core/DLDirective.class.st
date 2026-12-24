@@ -21,16 +21,28 @@ DLDirective class >> kind: aSymbol relationName: aString parameters: aDictionary
 ]
 
 { #category : 'accessing' }
+DLDirective >> extension [
+	"The end of the name of the file, when the directive does not name one."
+
+	self isJson ifTrue: [ ^ '.json' ].
+	kind = #input ifTrue: [ ^ '.facts' ].
+	^ self isCompressed
+		  ifTrue: [ '.csv.gz' ]
+		  ifFalse: [ '.csv' ]
+]
+
+{ #category : 'accessing' }
 DLDirective >> fileNameFor: aRelation [
 	"What `filename` says, or the name of the relation."
 
-	^ (self parameterAt: 'filename' ifAbsent: [
-			   aRelation name , (self isJson
-				    ifTrue: [ '.json' ]
-				    ifFalse: [
-						    kind = #input
-							    ifTrue: [ '.facts' ]
-							    ifFalse: [ '.csv' ] ]) ]) asFileReference
+	^ (self parameterAt: 'filename' ifAbsent: [ aRelation name , self extension ]) asFileReference
+]
+
+{ #category : 'testing' }
+DLDirective >> isCompressed [
+	"Does `compress=true` ask to write in the form of gzip? As in Souffle, it says nothing for JSON."
+
+	^ self isJson not and: [ (self parameterAt: 'compress' ifAbsent: [ 'false' ]) asString = 'true' ]
 ]
 
 { #category : 'testing' }
@@ -103,7 +115,6 @@ DLDirective >> takeNamesFrom: aRenaming [
 DLDirective >> unsupportedPart [
 	"What I ask for and the engine does not have, in a word, or nil."
 
-	(self parameterAt: 'compress' ifAbsent: [ 'false' ]) asString = 'true' ifTrue: [ ^ 'compressed file' ].
 	(self parameterAt: 'rfc4180' ifAbsent: [ 'false' ]) asString = 'true' ifTrue: [ ^ 'rfc4180' ].
 	(kind = #input and: [ self way = 'json' ]) ifTrue: [ ^ 'input from the terminal' ].
 	^ (#( 'file' 'stdout' 'stdoutprintsize' 'json' 'jsonfile' ) includes: self way) ifFalse: [ self way ]

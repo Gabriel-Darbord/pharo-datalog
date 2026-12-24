@@ -33,8 +33,8 @@ DLMacroExpansion class >> on: aBlock macros: someMacros [
 	^ self new setSource: aBlock macros: someMacros
 ]
 
-{ #category : 'replacing' }
-DLMacroExpansion >> argumentsAfter: aToken [
+{ #category : 'private' }
+DLMacroExpansion >> argumentsOf: aMacro after: aToken [
 	"The arguments of a macro, and then the parenthesis that closes them. Nil when no parenthesis follows: the word is then no use of the macro."
 
 	| depth token arguments |
@@ -51,7 +51,7 @@ DLMacroExpansion >> argumentsAfter: aToken [
 		(depth = 0 and: [ token is: ')' ]) ifTrue: [
 				arguments add: token.
 				^ arguments ].
-		(depth = 0 and: [ token is: ',' ])
+		(depth = 0 and: [ (token is: ',') and: [ (aMacro isFull: arguments size) not ] ])
 			ifTrue: [ arguments add: OrderedCollection new ]
 			ifFalse: [
 					(token is: '(') ifTrue: [ depth := depth + 1 ].
@@ -78,6 +78,16 @@ DLMacroExpansion >> push: someTokens [
 	pending addAllFirst: someTokens
 ]
 
+{ #category : 'private' }
+DLMacroExpansion >> refuseArgumentsOf: aMacro at: aToken [
+
+	| count |
+	count := aMacro isOpen
+		         ifTrue: [ 'at least ' , (aMacro parameters size - 1) printString ]
+		         ifFalse: [ aMacro parameters size printString ].
+	DLProgramError refuse: 'The macro ' , aMacro name , ' needs ' , count , ' arguments' kind: #syntax at: aToken place
+]
+
 { #category : 'replacing' }
 DLMacroExpansion >> replace: aToken with: aMacro [
 	"Answer whether the word was a use of the macro."
@@ -87,16 +97,12 @@ DLMacroExpansion >> replace: aToken with: aMacro [
 	aMacro takesArguments
 		ifFalse: [ arguments := #(  ) ]
 		ifTrue: [
-				arguments := self argumentsAfter: aToken.
+				arguments := self argumentsOf: aMacro after: aToken.
 				arguments ifNil: [ ^ false ].
 				names := names intersection: (arguments removeLast hidden ifNil: [ #(  ) ]).
-				(aMacro takes: arguments size) ifFalse: [
-						DLProgramError
-							refuse: 'The macro ' , aMacro name , ' needs ' , aMacro parameters size printString , ' arguments'
-							kind: #syntax
-							at: aToken place ] ].
+				arguments := (aMacro argumentsFrom: arguments) ifNil: [ self refuseArgumentsOf: aMacro at: aToken ] ].
 	names := names copyWith: aMacro name.
-	words := aMacro wordsWith: arguments expanded: [ :argument | self class of: argument macros: macros ] at: aToken place.
+	words := aMacro wordsWith: arguments expanded: [ :argument | self class of: argument macros: macros ] for: aToken.
 	macros count: words size at: aToken place.
 	self push: (words collect: [ :each | each hiding: names ]).
 	^ true
